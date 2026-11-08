@@ -44,3 +44,9 @@ export async function savePromoCode(id, payload) {
 export async function deletePromoCode(id) {
   await apiClient.delete(`/promo-codes/${id}`);
 }
+
+// Freeze until a day (inclusive); the client's bookings up to that day are cancelled by the server
+export async function freezeMembership(membershipId, until) {
+  const { data } = await apiClient.post(`/memberships/${membershipId}/freeze`, { until });
+  return data;
+}

@@ -451,4 +451,17 @@ body {
   .hide-xs {
     display: none;
   }
+
+  /* On phones tags and buttons go under the title, so the title keeps its full width */
+  .session-row {
+    flex-wrap: wrap;
+  }
+
+  .session-row__extra {
+    flex-direction: row !important;
+    flex-wrap: wrap;
+    align-items: center !important;
+    width: 100%;
+    padding-left: 72px; /* under the title, not under the time column */
+  }
 }

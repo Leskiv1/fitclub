@@ -38,7 +38,7 @@ export default function SessionRow({ session, onClick, extra, showPlaces = true 
           {session.hall.name} · {session.trainer.full_name}
         </Text>
       </Flex>
-      <Flex vertical align="end" gap={4}>
+      <Flex vertical align="end" gap={4} className="session-row__extra">
         {finished && showPlaces && <Tag>Відбулося</Tag>}
         {!finished && showPlaces && session.kind === 'group' && <FreePlacesTag session={session} />}
         {extra}

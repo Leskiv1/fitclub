@@ -32,8 +32,10 @@ export function daysLeftLabel(membership) {
   if (membership.start_date > dayjs().format(ISO_DATE)) {
     return `Почнеться ${dayjs(membership.start_date).format('DD.MM.YYYY')}`;
   }
-  if (membership.days_left === 0) return 'Сьогодні останній день';
-  return `Залишилось ${days(membership.days_left)}`;
+  // the API's days_left counts days after today; people count today as well (08.11–07.12 → 30)
+  const left = membership.days_left + 1;
+  if (left === 1) return 'Сьогодні останній день';
+  return `Залишилось ${days(left)}`;
 }
 
 export function initials(fullName) {

@@ -38,6 +38,15 @@ class MembershipRepository(BaseRepository[Membership]):
         )
         return self.session.scalars(query).all()
 
+    def freeze_ended(self, today: date) -> Sequence[Membership]:
+        """Frozen memberships whose last frozen day has passed: they go back to active."""
+        query = select(Membership).where(
+            Membership.status == MembershipStatus.FROZEN,
+            Membership.frozen_until.is_not(None),
+            Membership.frozen_until < today,
+        )
+        return self.session.scalars(query).all()
+
     def reminder_candidates(self, today: date, until: date) -> Sequence[Membership]:
         """Active memberships ending in [today, until] whose client got no reminder yet and did not renew."""
         renewal = aliased(Membership)

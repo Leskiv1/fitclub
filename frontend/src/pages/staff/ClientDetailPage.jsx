@@ -16,7 +16,11 @@ import {
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { fetchClientBookings } from '../../api/bookings';
 import { deleteClient, fetchClient, fetchClientVisits } from '../../api/clients';
-import { changeMembershipState, fetchClientMemberships } from '../../api/memberships';
+import {
+  changeMembershipState,
+  fetchClientMemberships,
+  freezeMembership,
+} from '../../api/memberships';
 import { ADMIN } from '../../auth/roles';
 import useAuth from '../../auth/useAuth';
 import LoadError from '../../components/LoadError';
@@ -25,6 +29,7 @@ import PageSpinner from '../../components/PageSpinner';
 import SessionRow from '../../components/SessionRow';
 import { BookingStatusTag, MembershipTag } from '../../components/StatusTag';
 import ClientFormDrawer from '../../components/staff/ClientFormDrawer';
+import FreezeModal from '../../components/staff/FreezeModal';
 import SellMembershipModal from '../../components/staff/SellMembershipModal';
 import useApi from '../../hooks/useApi';
 import { clubTime, dayjs } from '../../utils/dates';
@@ -57,7 +62,7 @@ async function loadClientCard(clientId) {
   return { client, memberships, bookings: bookings.filter((b) => b.status === 'booked') };
 }
 
-function MembershipItem({ membership, onAction }) {
+function MembershipItem({ membership, onAction, onFreeze }) {
   const actions = ACTIONS_BY_STATUS[membership.status] ?? [];
   return (
     <Card size="small">
@@ -68,7 +73,10 @@ function MembershipItem({ membership, onAction }) {
             {dayjs(membership.start_date).format(DATE)} – {dayjs(membership.end_date).format(DATE)}
             {membership.visits_left !== null && ` · залишок ${membership.visits_left}`}
             {membership.status === 'frozen' &&
-              ` · заморожено з ${dayjs(membership.frozen_at).format(DATE)}`}
+              ` · заморожено з ${dayjs(membership.frozen_at).format(DATE)}` +
+                (membership.frozen_until
+                  ? ` по ${dayjs(membership.frozen_until).format(DATE)}`
+                  : '')}
           </Text>
           <Text type="secondary" style={{ fontSize: 12 }}>
             {formatMoney(membership.total_price)}
@@ -81,19 +89,25 @@ function MembershipItem({ membership, onAction }) {
         <Flex vertical align="end" gap={8}>
           <MembershipTag membership={membership} />
           <Flex gap={4} wrap justify="end">
-            {actions.map(({ action, label, danger }) => (
-              <Popconfirm
-                key={action}
-                title={`${label} абонемент?`}
-                okText="Так"
-                cancelText="Ні"
-                onConfirm={() => onAction(membership, action)}
-              >
-                <Button size="small" danger={danger}>
+            {actions.map(({ action, label, danger }) =>
+              action === 'freeze' ? (
+                <Button key={action} size="small" onClick={() => onFreeze(membership)}>
                   {label}
                 </Button>
-              </Popconfirm>
-            ))}
+              ) : (
+                <Popconfirm
+                  key={action}
+                  title={`${label} абонемент?`}
+                  okText="Так"
+                  cancelText="Ні"
+                  onConfirm={() => onAction(membership, action)}
+                >
+                  <Button size="small" danger={danger}>
+                    {label}
+                  </Button>
+                </Popconfirm>
+              ),
+            )}
           </Flex>
         </Flex>
       </Flex>
@@ -144,6 +158,7 @@ export default function ClientDetailPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { message } = App.useApp();
   const [editing, setEditing] = useState(false);
+  const [freezing, setFreezing] = useState(null); // membership being frozen
 
   const load = useCallback(() => loadClientCard(id), [id]);
   const { data, error, loading, reload } = useApi(load);
@@ -163,6 +178,17 @@ export default function ClientDetailPage() {
     } catch (err) {
       message.error(getErrorMessage(err));
     }
+  };
+
+  // Errors are shown inside the dialog, so they are re-thrown to it
+  const freeze = async (membership, until, cancelled) => {
+    await freezeMembership(membership.id, until);
+    message.success(
+      `Заморожено по ${dayjs(until).format(DATE)}` +
+        (cancelled ? `; скасовано записів: ${cancelled}` : ''),
+    );
+    setFreezing(null);
+    reload();
   };
 
   const remove = async () => {
@@ -227,7 +253,12 @@ export default function ClientDetailPage() {
             children: memberships.length ? (
               <Flex vertical gap={12}>
                 {memberships.map((m) => (
-                  <MembershipItem key={m.id} membership={m} onAction={changeState} />
+                  <MembershipItem
+                    key={m.id}
+                    membership={m}
+                    onAction={changeState}
+                    onFreeze={setFreezing}
+                  />
                 ))}
               </Flex>
             ) : (
@@ -283,6 +314,14 @@ export default function ClientDetailPage() {
           reload();
         }}
       />
+      {freezing && (
+        <FreezeModal
+          membership={freezing}
+          bookings={bookings}
+          onFreeze={freeze}
+          onClose={() => setFreezing(null)}
+        />
+      )}
     </>
   );
 }

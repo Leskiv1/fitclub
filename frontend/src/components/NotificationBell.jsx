@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { BellOutlined } from '@ant-design/icons';
 import { Badge, Button, Empty, Flex, Popover, Tag, Typography } from 'antd';
 import { fetchClientNotifications } from '../api/clients';
@@ -7,14 +7,42 @@ import { dayjs } from '../utils/dates';
 import { CHANNEL_LABELS } from '../utils/format';
 
 const { Text } = Typography;
-const RECENT_DAYS = 7;
+
+// When this browser last opened the list — a per-viewer convenience, so localStorage is enough;
+// without storage (private mode) every notification simply counts as unseen
+const seenKey = (clientId) => `fitclub.notifications.seen.${clientId}`;
+
+function readSeen(clientId) {
+  try {
+    return localStorage.getItem(seenKey(clientId));
+  } catch {
+    return null;
+  }
+}
+
+function writeSeen(clientId, iso) {
+  try {
+    localStorage.setItem(seenKey(clientId), iso);
+  } catch {
+    // storage unavailable: the dot just stays until the next visit
+  }
+}
 
 // Ф-6: notifications the daily job and purchases sent to the client (any channel)
 export default function NotificationBell({ clientId }) {
   const load = useCallback(() => fetchClientNotifications(clientId, 10), [clientId]);
   const { data } = useApi(load);
   const items = data?.items ?? [];
-  const hasRecent = items.some((n) => dayjs().diff(dayjs(n.created_at), 'day') < RECENT_DAYS);
+  const [seenAt, setSeenAt] = useState(() => readSeen(clientId));
+  // the dot means "something new since you last looked", not "something this week"
+  const hasUnseen = items.some((n) => !seenAt || dayjs(n.created_at).isAfter(dayjs(seenAt)));
+
+  const markSeen = (open) => {
+    if (!open || !items.length) return;
+    const now = dayjs().toISOString();
+    writeSeen(clientId, now);
+    setSeenAt(now);
+  };
 
   const content = items.length ? (
     <Flex vertical gap={12} style={{ width: 320, maxHeight: 400, overflowY: 'auto' }}>
@@ -36,8 +64,14 @@ export default function NotificationBell({ clientId }) {
   );
 
   return (
-    <Popover content={content} title="Сповіщення" trigger="click" placement="bottomRight">
-      <Badge dot={hasRecent} offset={[-6, 6]}>
+    <Popover
+      content={content}
+      title="Сповіщення"
+      trigger="click"
+      placement="bottomRight"
+      onOpenChange={markSeen}
+    >
+      <Badge dot={hasUnseen} offset={[-6, 6]}>
         <Button type="text" shape="circle" icon={<BellOutlined />} aria-label="Сповіщення" />
       </Badge>
     </Popover>

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { CheckOutlined, CreditCardOutlined } from '@ant-design/icons';
 import {
   Alert,
@@ -15,8 +15,10 @@ import {
   Tag,
   Typography,
 } from 'antd';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { fetchOptions, fetchTariffs } from '../../api/catalog';
+import { fetchClient } from '../../api/clients';
+import useAuth from '../../auth/useAuth';
 import { purchaseMembership } from '../../api/memberships';
 import LoadError from '../../components/LoadError';
 import PageSpinner from '../../components/PageSpinner';
@@ -25,7 +27,12 @@ import StartDatePicker from '../../components/StartDatePicker';
 import useApi from '../../hooks/useApi';
 import useQuote from '../../hooks/useQuote';
 import { dayjs } from '../../utils/dates';
-import { buildDiscount, discountByValue, DISCOUNTS } from '../../utils/discounts';
+import {
+  buildDiscount,
+  discountByValue,
+  DISCOUNTS,
+  discountUnavailable,
+} from '../../utils/discounts';
 import { getErrorMessage } from '../../utils/errors';
 import {
   formatMoney,
@@ -34,15 +41,21 @@ import {
   tariffSummary,
   visits,
 } from '../../utils/format';
+import LinkButton from '../../components/LinkButton';
 
 const { Title, Text } = Typography;
 const DATE = 'DD.MM.YYYY';
 
-async function loadCatalog() {
-  const [tariffs, options] = await Promise.all([fetchTariffs(), fetchOptions()]);
+async function loadCatalog(clientId) {
+  const [tariffs, options, client] = await Promise.all([
+    fetchTariffs(),
+    fetchOptions(),
+    fetchClient(clientId), // age: to grey out a discount the client cannot get
+  ]);
   return {
     tariffs: sortTariffs(tariffs.filter((t) => t.is_active)),
     options: options.filter((o) => o.is_active),
+    client,
   };
 }
 
@@ -63,9 +76,18 @@ function SelectCard({ active, onClick, children }) {
 }
 
 // Ф-5: membership purchase in 4 steps — tariff, options, discount, payment (simulated)
+// A new key on every navigation: "Купити" in the menu starts a fresh purchase even from the
+// "Абонемент оформлено" screen, which is the same route
 export default function PurchasePage() {
+  const { key } = useLocation();
+  return <PurchaseFlow key={key} />;
+}
+
+function PurchaseFlow() {
+  const { user } = useAuth();
   const [searchParams] = useSearchParams();
-  const { data: catalog, error, reload } = useApi(loadCatalog);
+  const loadForClient = useCallback(() => loadCatalog(user.client_id), [user.client_id]);
+  const { data: catalog, error, reload } = useApi(loadForClient);
   const [step, setStep] = useState(0);
   const [tariffId, setTariffId] = useState(() => Number(searchParams.get('tariff')) || null);
   const [optionIds, setOptionIds] = useState([]);
@@ -85,7 +107,7 @@ export default function PurchasePage() {
         start_date: startDate ?? undefined,
       }
     : null;
-  const { quote, error: quoteError, pending } = useQuote(purchased ? null : payload);
+  const { quote, error: quoteError, pending, lastQuote } = useQuote(purchased ? null : payload);
 
   if (error && !catalog) return <LoadError error={error} onRetry={reload} />;
   if (!catalog) return <PageSpinner />;
@@ -99,12 +121,12 @@ export default function PurchasePage() {
           purchased.end_date,
         ).format(DATE)}. Сплачено ${formatMoney(purchased.total_price)}.`}
         extra={[
-          <Link key="my" to="/my">
-            <Button type="primary">Мій абонемент</Button>
-          </Link>,
-          <Link key="schedule" to="/my/schedule">
-            <Button>Записатися на заняття</Button>
-          </Link>,
+          <LinkButton key="my" to="/my" type="primary">
+            Мій абонемент
+          </LinkButton>,
+          <LinkButton key="schedule" to="/my/schedule">
+            Записатися на заняття
+          </LinkButton>,
         ]}
       />
     );
@@ -203,19 +225,25 @@ export default function PurchasePage() {
               <Text type="secondary">Одна знижка на покупку. Умови перевіряє система.</Text>
               <Radio.Group
                 value={discountType}
-                onChange={(e) => setDiscountType(e.target.value)}
+                onChange={(e) => {
+                  setDiscountType(e.target.value);
+                  setReference(''); // a student card number is not a promo code
+                }}
                 style={{ display: 'flex', flexDirection: 'column', gap: 12 }}
               >
-                {DISCOUNTS.map((d) => (
-                  <Radio key={d.value} value={d.value}>
-                    <Text strong>{d.label}</Text>
-                    {d.hint && (
-                      <Text type="secondary" style={{ display: 'block' }}>
-                        {d.hint}
-                      </Text>
-                    )}
-                  </Radio>
-                ))}
+                {DISCOUNTS.map((d) => {
+                  const unavailable = discountUnavailable(d.value, catalog.client);
+                  return (
+                    <Radio key={d.value} value={d.value} disabled={Boolean(unavailable)}>
+                      <Text strong>{d.label}</Text>
+                      {(unavailable || d.hint) && (
+                        <Text type="secondary" style={{ display: 'block' }}>
+                          {unavailable ?? d.hint}
+                        </Text>
+                      )}
+                    </Radio>
+                  );
+                })}
               </Radio.Group>
               {discount.reference && (
                 <div style={{ maxWidth: 320 }}>
@@ -290,7 +318,7 @@ export default function PurchasePage() {
         </Col>
 
         <Col xs={24} lg={9}>
-          <PriceSummary quote={quote} error={quoteError} pending={pending} />
+          <PriceSummary quote={quote} error={quoteError} pending={pending} lastQuote={lastQuote} />
         </Col>
       </Row>
     </>

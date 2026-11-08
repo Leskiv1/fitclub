@@ -58,6 +58,9 @@ class Membership(Base):
     )
     discount_amount: Mapped[Decimal] = mapped_column(Numeric(10, 2), default=Decimal("0"))
     frozen_at: Mapped[date | None] = mapped_column(Date)
+    frozen_until: Mapped[date | None] = mapped_column(
+        Date, comment="Last frozen day; the daily check unfreezes the membership after it"
+    )
     frozen_days: Mapped[int] = mapped_column(default=0, comment="Total days the membership has been frozen")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
@@ -92,8 +95,8 @@ class Membership(Base):
     def check_in(self, moment: datetime) -> Visit:
         return self.state.check_in(self, moment)
 
-    def freeze(self, on: date) -> None:
-        self.state.freeze(self, on)
+    def freeze(self, on: date, until: date | None = None) -> None:
+        self.state.freeze(self, on, until)
 
     def unfreeze(self, on: date) -> None:
         self.state.unfreeze(self, on)

@@ -15,6 +15,7 @@ import VisitsChart from '../../components/VisitsChart';
 import useApi from '../../hooks/useApi';
 import { clubTime, dayjs, ISO_DATE } from '../../utils/dates';
 import { daysLeftLabel, formatMoney, TARIFF_TYPE_LABELS, visits } from '../../utils/format';
+import LinkButton from '../../components/LinkButton';
 
 const { Title, Text } = Typography;
 const DATE = 'DD.MM.YYYY';
@@ -64,9 +65,9 @@ function ExpiryBanner({ membership, warningDays }) {
       title={title}
       description={`Абонемент діє до ${dayjs(membership.end_date).format(DATE)}. Новий почнеться одразу після поточного.`}
       action={
-        <Link to={`/my/purchase?tariff=${membership.tariff.id}`}>
-          <Button type="primary">Продовжити</Button>
-        </Link>
+        <LinkButton to={`/my/purchase?tariff=${membership.tariff.id}`} type="primary">
+          Продовжити
+        </LinkButton>
       }
       style={{ marginBottom: 16, flexWrap: 'wrap', gap: 8 }}
     />
@@ -189,9 +190,9 @@ export default function MyMembershipPage() {
           ) : (
             <Card className="soft-card">
               <Empty description="У вас немає абонемента, що діє сьогодні">
-                <Link to="/my/purchase">
-                  <Button type="primary">Оформити абонемент</Button>
-                </Link>
+                <LinkButton to="/my/purchase" type="primary">
+                  Оформити абонемент
+                </LinkButton>
               </Empty>
             </Card>
           )}

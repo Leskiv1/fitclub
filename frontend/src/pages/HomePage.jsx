@@ -6,7 +6,6 @@ import {
   PhoneOutlined,
 } from '@ant-design/icons';
 import { Button, Card, Col, Empty, Flex, Row, Tag, Typography } from 'antd';
-import { Link } from 'react-router-dom';
 import { fetchOptions, fetchSettings, fetchTariffs, fetchTrainers } from '../api/catalog';
 import { fetchWeekSessions } from '../api/sessions';
 import heroTrainer from '../assets/hero-trainer.jpg';
@@ -28,11 +27,26 @@ import {
   tariffSummary,
   WEEKDAYS_SHORT,
 } from '../utils/format';
+import LinkButton from '../components/LinkButton';
 
 const { Title, Text, Paragraph } = Typography;
 
 // Sections the hero buttons lead to; the URL hash follows them while scrolling
 const SECTION_IDS = ['tariffs', 'schedule'];
+
+// Group sessions from today for a week: on a Sunday "this week" would be almost over
+async function nextSevenDays() {
+  const today = dayjs().startOf('day');
+  const last = today.add(6, 'day');
+  const weeks = [today, last].map((d) => weekStart(d).format(ISO_DATE));
+  const lists = await Promise.all(
+    [...new Set(weeks)].map((week) => fetchWeekSessions({ week, kind: 'group' })),
+  );
+  return lists.flat().filter((s) => {
+    const day = clubTime(s.start_at).format(ISO_DATE);
+    return day >= today.format(ISO_DATE) && day <= last.format(ISO_DATE);
+  });
+}
 
 async function loadLanding() {
   const [tariffs, options, trainers, settings, sessions] = await Promise.all([
@@ -40,7 +54,7 @@ async function loadLanding() {
     fetchOptions(),
     fetchTrainers(),
     fetchSettings(),
-    fetchWeekSessions({ kind: 'group' }),
+    nextSevenDays(),
   ]);
   return {
     tariffs: sortTariffs(tariffs.filter((t) => t.is_active)),
@@ -80,11 +94,9 @@ function TariffCard({ tariff, canBuy }) {
       <Text type="secondary">{tariffSummary(tariff)}</Text>
       <Paragraph className="tariff-card__description">{tariff.description}</Paragraph>
       {canBuy && (
-        <Link to={`/my/purchase?tariff=${tariff.id}`}>
-          <Button type="primary" size="large" block>
-            Обрати
-          </Button>
-        </Link>
+        <LinkButton to={`/my/purchase?tariff=${tariff.id}`} type="primary" size="large" block>
+          Обрати
+        </LinkButton>
       )}
     </Card>
   );
@@ -94,8 +106,8 @@ function TariffCard({ tariff, canBuy }) {
 export default function HomePage() {
   const { user } = useAuth();
   const { data, error, loading, reload } = useApi(loadLanding);
-  const monday = weekStart(dayjs());
-  const [day, setDay] = useState(() => (dayjs().day() + 6) % 7);
+  const today = dayjs().startOf('day');
+  const [day, setDay] = useState(0);
   useSectionHash(Boolean(data), SECTION_IDS);
 
   if (loading && !data) return <PageSpinner />;
@@ -104,7 +116,7 @@ export default function HomePage() {
   // Guests are asked to sign in first (RequireRole), clients go straight to the purchase
   const canBuy = !user || user.role === CLIENT;
   const { tariffs, options, trainers, settings, sessions } = data;
-  const selectedDate = monday.add(day, 'day').format(ISO_DATE);
+  const selectedDate = today.add(day, 'day').format(ISO_DATE);
   const daySessions = sessions.filter(
     (s) => clubTime(s.start_at).format(ISO_DATE) === selectedDate,
   );
@@ -129,7 +141,7 @@ export default function HomePage() {
             </Flex>
             <div className="hero__stats">
               <HeroStat value={trainers.length} label="тренерів" />
-              <HeroStat value={sessions.length} label="групових занять цього тижня" />
+              <HeroStat value={sessions.length} label="групових занять на тиждень" />
               <HeroStat value={tariffs.length} label="тарифів" />
             </div>
           </div>
@@ -194,15 +206,11 @@ export default function HomePage() {
           <Flex justify="space-between" align="end" wrap gap={8}>
             <div>
               <Title level={2}>Розклад групових занять</Title>
-              <Text className="page-subtitle">Поточний тиждень</Text>
+              <Text className="page-subtitle">Найближчі 7 днів</Text>
             </div>
-            {canBuy && (
-              <Link to="/my/schedule">
-                <Button>Записатися на заняття</Button>
-              </Link>
-            )}
+            {canBuy && <LinkButton to="/my/schedule">Записатися на заняття</LinkButton>}
           </Flex>
-          <WeekDayPicker monday={monday} value={day} onChange={setDay} sessions={sessions} />
+          <WeekDayPicker start={today} value={day} onChange={setDay} sessions={sessions} />
           <Flex vertical gap={12} style={{ marginTop: 16 }}>
             {daySessions.length ? (
               daySessions.map((s) => <SessionRow key={s.id} session={s} />)

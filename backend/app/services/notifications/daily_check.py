@@ -24,6 +24,7 @@ DAILY_CHECK_LOCK_KEY = 2026_06_00
 class DailyCheckResult:
     expired: int = 0
     reminders: int = 0
+    unfrozen: int = 0
     skipped: bool = False  # another process holds the lock
 
 
@@ -43,6 +44,12 @@ class ExpiringMembershipsJob:
         settings = ClubSettingsCache().get(self.session)
         today = self.clock.today()
 
+        # first unfreeze: the end date moves by the frozen days, so they must not be expired by mistake
+        thawed = self.memberships.freeze_ended(today)
+        for membership in thawed:
+            membership.unfreeze(membership.frozen_until + timedelta(days=1))  # GoF State: Frozen → Active
+        self.session.flush()
+
         overdue = self.memberships.overdue(today)
         for membership in overdue:
             membership.expire()  # GoF State: Active → Expired
@@ -58,7 +65,9 @@ class ExpiringMembershipsJob:
             for membership_id, days_left in reminders:
                 self.events.publish(MembershipExpiringSoon(membership_id=membership_id, days_left=days_left))
         return DailyCheckResult(
-            expired=len(overdue), reminders=len(reminders) if settings.notifications_enabled else 0
+            expired=len(overdue),
+            reminders=len(reminders) if settings.notifications_enabled else 0,
+            unfrozen=len(thawed),
         )
 
 

@@ -7,15 +7,16 @@ const QUOTE_DELAY_MS = 300;
 // The result is accepted only for the current payload, so late answers cannot overwrite it.
 export default function useQuote(payload) {
   const key = payload ? JSON.stringify(payload) : null;
-  const [result, setResult] = useState({ key: null, quote: null, error: null });
+  // lastQuote: the latest successful price, shown (dimmed) while a new one is computed or failed
+  const [result, setResult] = useState({ key: null, quote: null, error: null, lastQuote: null });
 
   useEffect(() => {
     if (!key) return undefined;
     let active = true;
     const timer = setTimeout(() => {
       quoteMembership(JSON.parse(key)).then(
-        (quote) => active && setResult({ key, quote, error: null }),
-        (error) => active && setResult({ key, quote: null, error }),
+        (quote) => active && setResult({ key, quote, error: null, lastQuote: quote }),
+        (error) => active && setResult((prev) => ({ ...prev, key, quote: null, error })),
       );
     }, QUOTE_DELAY_MS);
     return () => {
@@ -25,5 +26,10 @@ export default function useQuote(payload) {
   }, [key]);
 
   const pending = Boolean(key) && result.key !== key;
-  return { quote: result.quote, error: pending ? null : result.error, pending };
+  return {
+    quote: result.quote,
+    error: pending ? null : result.error,
+    pending,
+    lastQuote: result.lastQuote,
+  };
 }

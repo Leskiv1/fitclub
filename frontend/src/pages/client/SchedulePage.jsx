@@ -165,8 +165,9 @@ function SessionModal({ session, booking, trainer, onClose, onChanged }) {
 export default function SchedulePage() {
   const { user } = useAuth();
   const thisMonday = weekStart(dayjs());
-  const [weekOffset, setWeekOffset] = useState(0);
-  const [day, setDay] = useState(() => (dayjs().day() + 6) % 7);
+  // On Sunday the current week is almost over: open the next one (today's sessions are one click back)
+  const [weekOffset, setWeekOffset] = useState(() => (dayjs().day() === 0 ? 1 : 0));
+  const [day, setDay] = useState(() => (dayjs().day() === 0 ? 0 : (dayjs().day() + 6) % 7));
 
   // Another week opens on Monday (the current week — on today), not on the day picked before
   const shiftWeek = (delta) => {
@@ -238,7 +239,7 @@ export default function SchedulePage() {
         />
       </Flex>
 
-      <WeekDayPicker monday={monday} value={day} onChange={setDay} sessions={data?.sessions} />
+      <WeekDayPicker start={monday} value={day} onChange={setDay} sessions={data?.sessions} />
 
       <Flex vertical gap={12} style={{ marginTop: 16 }}>
         {loading && !data && <PageSpinner />}

@@ -1,14 +1,11 @@
 import { ArrowLeftOutlined } from '@ant-design/icons';
-import { Button } from 'antd';
-import { Link } from 'react-router-dom';
+import LinkButton from './LinkButton';
 
 // Top-left "back to the landing page" button on sign in / sign up
 export default function BackHomeLink() {
   return (
-    <Link to="/" className="back-home">
-      <Button type="text" icon={<ArrowLeftOutlined />}>
-        На головну
-      </Button>
-    </Link>
+    <LinkButton to="/" className="back-home" type="text" icon={<ArrowLeftOutlined />}>
+      На головну
+    </LinkButton>
   );
 }

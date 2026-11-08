@@ -1,7 +1,6 @@
 import { useCallback, useState } from 'react';
 import { CheckCircleOutlined, ClockCircleOutlined, UserOutlined } from '@ant-design/icons';
 import { Button, Card, Col, Empty, Flex, Row, Typography } from 'antd';
-import { Link } from 'react-router-dom';
 import { bookIndividual } from '../../api/bookings';
 import { fetchTrainers } from '../../api/catalog';
 import { fetchTrainerSlots } from '../../api/sessions';
@@ -12,6 +11,7 @@ import TrainerAvatar from '../../components/TrainerAvatar';
 import useApi from '../../hooks/useApi';
 import useBookingNotice from '../../hooks/useBookingNotice';
 import { clubTime, dayjs, ISO_DATE } from '../../utils/dates';
+import LinkButton from '../../components/LinkButton';
 
 const { Title, Text } = Typography;
 const DAYS_AHEAD = 14;
@@ -90,9 +90,7 @@ export default function IndividualBookingPage() {
           </Title>
           <Text className="page-subtitle">Оберіть тренера, дату та зручний час</Text>
         </div>
-        <Link to="/my/bookings">
-          <Button>Мої записи</Button>
-        </Link>
+        <LinkButton to="/my/bookings">Мої записи</LinkButton>
       </Flex>
 
       <StepTitle n={1}>Оберіть тренера</StepTitle>

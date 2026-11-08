@@ -25,6 +25,7 @@ class BookingContext:
     now: datetime
     session_day: date  # local date of the session
     active_booking: Booking | None  # an existing non-cancelled booking of this client for the session
+    overlapping_booking: Booking | None = None  # the client's booking of another session at the same time
 
 
 class BookingHandler(ABC):
@@ -73,6 +74,19 @@ class NotAlreadyBookedHandler(BookingHandler):
             raise BookingDeniedError("already_booked", "Клієнт уже записаний на це заняття")
 
 
+class ClientIsFreeHandler(BookingHandler):
+    """GoF: Chain of Responsibility — ConcreteHandler. One person cannot be at two sessions at once."""
+
+    def check(self, context: BookingContext) -> None:
+        other = context.overlapping_booking
+        if other is not None:
+            start = other.session.start_at.astimezone(context.now.tzinfo)
+            title = getattr(other.session, "title", None) or "індивідуальне заняття"  # only groups have one
+            raise BookingDeniedError(
+                "client_busy", f"У клієнта вже є запис на цей час: «{title}» о {start:%H:%M}"
+            )
+
+
 class HasFreePlaceHandler(BookingHandler):
     """GoF: Chain of Responsibility — ConcreteHandler."""
 
@@ -83,7 +97,10 @@ class HasFreePlaceHandler(BookingHandler):
 
 def build_booking_chain() -> BookingHandler:
     head = SessionInFutureHandler()
-    head.set_next(HasValidMembershipHandler()).set_next(NotAlreadyBookedHandler()).set_next(
-        HasFreePlaceHandler()
+    (
+        head.set_next(HasValidMembershipHandler())
+        .set_next(NotAlreadyBookedHandler())
+        .set_next(ClientIsFreeHandler())
+        .set_next(HasFreePlaceHandler())
     )
     return head

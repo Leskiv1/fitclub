@@ -45,31 +45,41 @@ export default function StaffLayout() {
             }))}
             style={{ flex: 1, borderInlineEnd: 'none' }}
           />
-          <Flex align="center" gap={12} className="staff-sider__user">
-            <Avatar style={{ background: 'var(--fc-primary)', flexShrink: 0 }}>
-              {initials(user.full_name ?? user.email)}
-            </Avatar>
-            <Flex vertical style={{ minWidth: 0, flex: 1 }}>
-              <Text ellipsis style={{ color: '#fff' }}>
-                {user.full_name ?? user.email}
-              </Text>
-              <Text style={{ color: '#c3c6ce', fontSize: 12 }}>{ROLE_LABELS[user.role]}</Text>
+          {/* two rows: on a 240 px sider the role ("Адміністратор") must not share a line with buttons */}
+          <Flex vertical gap={8} className="staff-sider__user">
+            <Flex align="center" gap={12}>
+              <Avatar style={{ background: 'var(--fc-primary)', flexShrink: 0 }}>
+                {initials(user.full_name ?? user.email)}
+              </Avatar>
+              <Flex vertical style={{ minWidth: 0, flex: 1 }}>
+                <Text ellipsis style={{ color: '#fff' }}>
+                  {user.full_name ?? user.email}
+                </Text>
+                <Text style={{ color: '#c3c6ce', fontSize: 12, whiteSpace: 'nowrap' }}>
+                  {ROLE_LABELS[user.role]}
+                </Text>
+              </Flex>
             </Flex>
-            <Button
-              type="text"
-              icon={<KeyOutlined />}
-              onClick={() => setProfileOpen(true)}
-              aria-label="Змінити пароль"
-              title="Змінити пароль"
-              style={{ color: '#c3c6ce' }}
-            />
-            <Button
-              type="text"
-              icon={<LogoutOutlined />}
-              onClick={signOut}
-              aria-label="Вийти"
-              style={{ color: '#c3c6ce' }}
-            />
+            <Flex gap={4}>
+              <Button
+                type="text"
+                size="small"
+                icon={<KeyOutlined />}
+                onClick={() => setProfileOpen(true)}
+                style={{ color: '#c3c6ce' }}
+              >
+                Пароль
+              </Button>
+              <Button
+                type="text"
+                size="small"
+                icon={<LogoutOutlined />}
+                onClick={signOut}
+                style={{ color: '#c3c6ce' }}
+              >
+                Вийти
+              </Button>
+            </Flex>
           </Flex>
         </Flex>
       </Sider>

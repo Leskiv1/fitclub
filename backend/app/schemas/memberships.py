@@ -109,6 +109,7 @@ class MembershipRead(Schema):
     days_left: int
     visits_left: int | None
     frozen_at: date | None
+    frozen_until: date | None
     frozen_days: int
     options: list[OptionBrief]
     total_price: Decimal
@@ -129,6 +130,7 @@ class MembershipRead(Schema):
             days_left=membership.days_left(),
             visits_left=membership.visits_left,
             frozen_at=membership.frozen_at,
+            frozen_until=membership.frozen_until,
             frozen_days=membership.frozen_days,
             options=[OptionBrief.model_validate(option) for option in membership.options],
             total_price=membership.total_price,
@@ -141,6 +143,10 @@ class MembershipRead(Schema):
 
 def _normalize_code(value: str) -> str:
     return value.strip().upper()
+
+
+class FreezeIn(Schema):
+    until: date = Field(description="Останній день заморозки (включно); після нього абонемент розмерзає сам")
 
 
 class PromoCodeCreate(Schema):

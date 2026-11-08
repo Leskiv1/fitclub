@@ -1,5 +1,5 @@
-import { Button, Result } from 'antd';
-import { Link } from 'react-router-dom';
+import { Result } from 'antd';
+import LinkButton from '../components/LinkButton';
 
 export default function ForbiddenPage() {
   return (
@@ -8,9 +8,9 @@ export default function ForbiddenPage() {
       title="403"
       subTitle="Ця сторінка недоступна для вашої ролі"
       extra={
-        <Link to="/">
-          <Button type="primary">На головну</Button>
-        </Link>
+        <LinkButton to="/" type="primary">
+          На головну
+        </LinkButton>
       }
     />
   );

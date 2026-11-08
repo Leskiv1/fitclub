@@ -12,6 +12,7 @@ import { MembershipTag } from '../../components/StatusTag';
 import useApi from '../../hooks/useApi';
 import { clubTime, dayjs, ISO_DATE } from '../../utils/dates';
 import { getErrorMessage } from '../../utils/errors';
+import LinkButton from '../../components/LinkButton';
 
 const { Text, Title } = Typography;
 
@@ -45,7 +46,12 @@ function ClientCard({ client, lastVisit, upcoming }) {
         {m && <MembershipTag membership={m} />}
       </Flex>
       {m ? (
-        <Descriptions column={{ xs: 1, sm: 2 }} size="small" style={{ marginTop: 16 }}>
+        <Descriptions
+          column={1}
+          size="small"
+          style={{ marginTop: 16 }}
+          styles={{ label: { whiteSpace: 'nowrap' }, content: { whiteSpace: 'nowrap' } }}
+        >
           <Descriptions.Item label="Абонемент">{m.tariff_name}</Descriptions.Item>
           <Descriptions.Item label="Дійсний до">
             {dayjs(m.end_date).format('DD.MM.YYYY')}
@@ -74,11 +80,9 @@ function ClientCard({ client, lastVisit, upcoming }) {
           style={{ marginTop: 16 }}
           title="Немає абонемента, що діє сьогодні"
           action={
-            <Link to={`/staff/clients/${client.id}?sell=1`}>
-              <Button size="small" type="primary">
-                Оформити
-              </Button>
-            </Link>
+            <LinkButton to={`/staff/clients/${client.id}?sell=1`} size="small" type="primary">
+              Оформити
+            </LinkButton>
           }
         />
       )}
