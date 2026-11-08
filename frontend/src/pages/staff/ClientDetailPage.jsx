@@ -23,7 +23,7 @@ import LoadError from '../../components/LoadError';
 import PageHeader from '../../components/PageHeader';
 import PageSpinner from '../../components/PageSpinner';
 import SessionRow from '../../components/SessionRow';
-import { BookingStatusTag, MembershipStatusTag } from '../../components/StatusTag';
+import { BookingStatusTag, MembershipTag } from '../../components/StatusTag';
 import ClientFormDrawer from '../../components/staff/ClientFormDrawer';
 import SellMembershipModal from '../../components/staff/SellMembershipModal';
 import useApi from '../../hooks/useApi';
@@ -79,7 +79,7 @@ function MembershipItem({ membership, onAction }) {
           </Text>
         </Flex>
         <Flex vertical align="end" gap={8}>
-          <MembershipStatusTag status={membership.status} />
+          <MembershipTag membership={membership} />
           <Flex gap={4} wrap justify="end">
             {actions.map(({ action, label, danger }) => (
               <Popconfirm

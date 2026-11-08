@@ -34,3 +34,5 @@ Thumbs.db
 CLAUDE.md
 /docs/
 
+# Screenshots of browser automation tools (Playwright MCP)
+/.playwright-mcp/

@@ -1,5 +1,5 @@
 import { Flex, Tag, Typography } from 'antd';
-import { clubTime } from '../utils/dates';
+import { clubTime, dayjs } from '../utils/dates';
 
 const { Text } = Typography;
 
@@ -14,9 +14,11 @@ export function FreePlacesTag({ session }) {
 
 // One training session in a list: time, title, trainer and hall, free places (for the schedule)
 export default function SessionRow({ session, onClick, extra, showPlaces = true }) {
+  // A finished session is shown greyed out and without free places: it can no longer be booked
+  const finished = clubTime(session.end_at).isBefore(dayjs());
   return (
     <div
-      className="session-row"
+      className={`session-row ${finished ? 'session-row--past' : ''}`}
       role={onClick ? 'button' : undefined}
       tabIndex={onClick ? 0 : undefined}
       onClick={onClick}
@@ -37,7 +39,8 @@ export default function SessionRow({ session, onClick, extra, showPlaces = true 
         </Text>
       </Flex>
       <Flex vertical align="end" gap={4}>
-        {showPlaces && session.kind === 'group' && <FreePlacesTag session={session} />}
+        {finished && showPlaces && <Tag>Відбулося</Tag>}
+        {!finished && showPlaces && session.kind === 'group' && <FreePlacesTag session={session} />}
         {extra}
       </Flex>
     </div>

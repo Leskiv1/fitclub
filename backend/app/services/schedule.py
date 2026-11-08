@@ -148,8 +148,12 @@ class ScheduleService:
         for other in self.sessions.conflicts(
             training.start_at, training.end_at, trainer_id=trainer.id, hall_id=hall.id, exclude_id=exclude_id
         ):
-            who = f"Тренер {trainer.full_name}" if other.trainer_id == trainer.id else f"Зал «{hall.name}»"
-            raise ConflictError(f"{who} уже зайнятий о {other.start_at.astimezone(self.clock.zone):%H:%M}")
+            # worded without grammatical gender: it fits "Ірина" as well as "Студія йоги"
+            if other.trainer_id == trainer.id:
+                where = f"У тренера {trainer.full_name}"
+            else:
+                where = f"У залі «{hall.name}»"
+            raise ConflictError(f"{where} уже є заняття о {other.start_at.astimezone(self.clock.zone):%H:%M}")
 
     def _save(self, training: GroupSession) -> GroupSession:
         self.session.add(training)

@@ -10,7 +10,7 @@ import useAuth from '../../auth/useAuth';
 import LoadError from '../../components/LoadError';
 import PageSpinner from '../../components/PageSpinner';
 import SessionRow from '../../components/SessionRow';
-import { MembershipStatusTag } from '../../components/StatusTag';
+import { MembershipTag } from '../../components/StatusTag';
 import VisitsChart from '../../components/VisitsChart';
 import useApi from '../../hooks/useApi';
 import { clubTime, dayjs, ISO_DATE } from '../../utils/dates';
@@ -94,7 +94,7 @@ function MembershipCard({ membership, tariff }) {
             {membership.tariff.name}
           </Title>
         </div>
-        <MembershipStatusTag status={membership.status} />
+        <MembershipTag membership={membership} />
       </Flex>
 
       <Flex vertical gap={4} style={{ marginTop: 24 }}>
@@ -270,7 +270,7 @@ export default function MyMembershipPage() {
                         {dayjs(m.start_date).format(DATE)} – {dayjs(m.end_date).format(DATE)}
                       </Text>
                     </Flex>
-                    <MembershipStatusTag status={m.status} />
+                    <MembershipTag membership={m} />
                   </Flex>
                 ))}
               </Flex>

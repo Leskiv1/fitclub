@@ -2,6 +2,7 @@
 
 from sqlalchemy.orm import Session
 
+from app.core.clock import Clock
 from app.domain.errors import BusinessRuleError, ConflictError
 from app.domain.models import Hall, MembershipOption, TariffPlan, TariffType
 from app.repositories.halls import HallRepository
@@ -16,8 +17,20 @@ class HallService(CrudService[Hall]):
     unique_fields = ("name",)
     repository: HallRepository
 
-    def __init__(self, session: Session) -> None:
+    def __init__(self, session: Session, clock: Clock | None = None) -> None:
         super().__init__(session, HallRepository(session))
+        self.clock = clock or Clock()
+
+    def _validate(self, entity: Hall) -> None:
+        """A smaller hall must still fit the groups already planned in it."""
+        if entity.id is None:
+            return
+        needed = self.repository.largest_upcoming_group(entity.id, self.clock.now())
+        if entity.capacity < needed:
+            raise ConflictError(
+                f"У залі заплановані заняття на {needed} місць — місткість не може бути меншою. "
+                "Спершу зменште кількість місць у цих заняттях"
+            )
 
     def _ensure_deletable(self, entity: Hall) -> None:
         if self.repository.is_in_use(entity.id):

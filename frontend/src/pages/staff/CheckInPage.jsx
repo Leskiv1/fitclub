@@ -4,25 +4,32 @@ import { Alert, Button, Card, Col, Descriptions, Empty, Flex, Row, Table, Typogr
 import { Link } from 'react-router-dom';
 import { checkIn, fetchTodayVisits } from '../../api/checkIns';
 import { fetchClient, fetchClientVisits } from '../../api/clients';
+import { fetchClientMemberships } from '../../api/memberships';
 import ClientSearchSelect from '../../components/ClientSearchSelect';
 import PageHeader from '../../components/PageHeader';
 import PageSpinner from '../../components/PageSpinner';
-import { MembershipStatusTag } from '../../components/StatusTag';
+import { MembershipTag } from '../../components/StatusTag';
 import useApi from '../../hooks/useApi';
-import { clubTime, dayjs } from '../../utils/dates';
+import { clubTime, dayjs, ISO_DATE } from '../../utils/dates';
 import { getErrorMessage } from '../../utils/errors';
 
 const { Text, Title } = Typography;
 
 async function loadCard(clientId) {
-  const [client, visits] = await Promise.all([
+  const [client, visits, memberships] = await Promise.all([
     fetchClient(clientId),
     fetchClientVisits(clientId, 1),
+    fetchClientMemberships(clientId),
   ]);
-  return { client, lastVisit: visits.items[0] ?? null };
+  // A paid membership that starts later: say when, instead of "no membership"
+  const today = dayjs().format(ISO_DATE);
+  const upcoming = memberships
+    .filter((m) => m.status === 'active' && m.start_date > today)
+    .sort((a, b) => a.start_date.localeCompare(b.start_date))[0];
+  return { client, lastVisit: visits.items[0] ?? null, upcoming };
 }
 
-function ClientCard({ client, lastVisit }) {
+function ClientCard({ client, lastVisit, upcoming }) {
   const m = client.membership;
   return (
     <Card className="soft-card" style={{ marginTop: 16 }}>
@@ -35,7 +42,7 @@ function ClientCard({ client, lastVisit }) {
             {client.phone} · {client.age} р.
           </Text>
         </div>
-        {m && <MembershipStatusTag status={m.status} />}
+        {m && <MembershipTag membership={m} />}
       </Flex>
       {m ? (
         <Descriptions column={{ xs: 1, sm: 2 }} size="small" style={{ marginTop: 16 }}>
@@ -52,6 +59,14 @@ function ClientCard({ client, lastVisit }) {
               : 'ще не було'}
           </Descriptions.Item>
         </Descriptions>
+      ) : upcoming ? (
+        <Alert
+          type="info"
+          showIcon
+          style={{ marginTop: 16 }}
+          title={`Абонемент «${upcoming.tariff.name}» почнеться ${dayjs(upcoming.start_date).format('DD.MM.YYYY')}`}
+          description="Сьогодні вхід за ним ще неможливий"
+        />
       ) : (
         <Alert
           type="warning"

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Alert, Button, Card, DatePicker, Flex, Form, Input, Radio, Typography } from 'antd';
-import { Link, Navigate } from 'react-router-dom';
-import { homePathFor } from '../auth/roles';
+import { Link, Navigate, useLocation } from 'react-router-dom';
+import { afterSignInPath } from '../auth/roles';
 import useAuth from '../auth/useAuth';
 import BackHomeLink from '../components/BackHomeLink';
 import { dayjs, ISO_DATE } from '../utils/dates';
@@ -20,10 +20,12 @@ const { Title, Text } = Typography;
 // Guest -> client (use case "Зареєструватися"); the server returns a token right away
 export default function RegisterPage() {
   const { user, signUp } = useAuth();
+  const location = useLocation();
   const [error, setError] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
-  if (user) return <Navigate to={homePathFor(user)} replace />;
+  // A guest who chose a tariff and went to sign up lands on that purchase, not on the cabinet
+  if (user) return <Navigate to={afterSignInPath(user, location.state?.from)} replace />;
 
   const onFinish = async (values) => {
     setSubmitting(true);
@@ -75,6 +77,7 @@ export default function RegisterPage() {
                 style={{ width: '100%' }}
                 disabledDate={(d) => d.isAfter(dayjs())}
                 defaultPickerValue={dayjs().subtract(20, 'year')}
+                showNow={false}
               />
             </Form.Item>
             <Form.Item name="phone" label="Телефон" normalize={normalizePhone} rules={phoneRules}>
@@ -114,7 +117,10 @@ export default function RegisterPage() {
           </Form>
 
           <Text style={{ display: 'block', marginTop: 16, textAlign: 'center' }}>
-            Уже є обліковий запис? <Link to="/login">Увійти</Link>
+            Уже є обліковий запис?{' '}
+            <Link to="/login" state={location.state}>
+              Увійти
+            </Link>
           </Text>
         </Card>
       </Flex>

@@ -117,6 +117,15 @@ class UndoOut(Schema):
     booking: BookingRead
 
 
+class LastActionOut(Schema):
+    action: str = Field(description="Що буде відмінено: book (запис) або cancel (скасування)")
+    booking: BookingRead
+
+
+class AttendanceIn(Schema):
+    attended: bool = Field(description="true — клієнт прийшов на заняття, false — зняти позначку")
+
+
 class ParticipantRead(Schema):
     booking_id: int
     client_id: int

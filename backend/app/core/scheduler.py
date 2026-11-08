@@ -17,6 +17,7 @@ class DailyJobScheduler:
 
     JOB_ID = "daily-membership-check"
     SYNC_JOB_ID = "sync-check-time"
+    STARTUP_JOB_ID = "startup-membership-check"
 
     def __init__(self, timezone: str) -> None:
         self.timezone = timezone
@@ -39,9 +40,16 @@ class DailyJobScheduler:
             self._trigger(at),
             id=self.JOB_ID,
             replace_existing=True,
-            coalesce=True,  # after downtime run once, not once per missed day
+            # Both settings work only inside a running process (e.g. the machine slept for a while):
+            # several missed runs collapse into one, late by at most an hour. Days when the server was
+            # not running at all are not remembered — the startup run below covers them.
+            coalesce=True,
             misfire_grace_time=3600,
         )
+        # Catch up right after start: memberships that ended while the server was off become Expired
+        # and missed reminders are sent. Safe to repeat: the job takes an advisory lock and a reminder
+        # is unique per membership, so other workers or a later daily run do not duplicate anything.
+        self._scheduler.add_job(job, id=self.STARTUP_JOB_ID, replace_existing=True)
         if check_time is not None:
             self._scheduler.add_job(
                 lambda: self.reschedule(check_time()),

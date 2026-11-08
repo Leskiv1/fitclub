@@ -1,8 +1,14 @@
-import { dayjs } from '../utils/dates';
+import { clubTime, dayjs, ISO_DATE } from '../utils/dates';
 import { WEEKDAYS_SHORT } from '../utils/format';
 
-// Seven day chips of one week; value is the day index 0 (Mon) .. 6 (Sun)
-export default function WeekDayPicker({ monday, value, onChange, isDisabled }) {
+const sessionsLabel = (n) => (n ? `${n} зан.` : '—');
+
+const sessionCount = (sessions, day) =>
+  sessions.filter((s) => clubTime(s.start_at).format(ISO_DATE) === day.format(ISO_DATE)).length;
+
+// Seven day chips of one week; value is the day index 0 (Mon) .. 6 (Sun).
+// `sessions` (optional) adds the number of sessions under each day, so empty days are visible at once
+export default function WeekDayPicker({ monday, value, onChange, isDisabled, sessions }) {
   const today = dayjs().startOf('day');
 
   return (
@@ -22,7 +28,9 @@ export default function WeekDayPicker({ monday, value, onChange, isDisabled }) {
           >
             <small>{day.isSame(today) ? 'Сьогодні' : label}</small>
             <strong>{day.date()}</strong>
-            <small>{day.format('MMM')}</small>
+            <small>
+              {sessions ? sessionsLabel(sessionCount(sessions, day)) : day.format('MMM')}
+            </small>
           </button>
         );
       })}

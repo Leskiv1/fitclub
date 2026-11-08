@@ -202,7 +202,7 @@ export default function HomePage() {
               </Link>
             )}
           </Flex>
-          <WeekDayPicker monday={monday} value={day} onChange={setDay} />
+          <WeekDayPicker monday={monday} value={day} onChange={setDay} sessions={sessions} />
           <Flex vertical gap={12} style={{ marginTop: 16 }}>
             {daySessions.length ? (
               daySessions.map((s) => <SessionRow key={s.id} session={s} />)

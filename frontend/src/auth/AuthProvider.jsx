@@ -7,23 +7,32 @@ import AuthContext from './AuthContext';
 export default function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [status, setStatus] = useState(() => (getStoredToken() ? 'loading' : 'ready'));
+  // true after the user pressed "Вийти": guarded pages then lead home, not to the sign-in page
+  const [signedOut, setSignedOut] = useState(false);
 
-  const logout = useCallback(() => {
+  const dropSession = useCallback(() => {
     storeToken(null);
     setUser(null);
   }, []);
 
+  const logout = useCallback(() => {
+    setSignedOut(true);
+    dropSession();
+  }, [dropSession]);
+
   useEffect(() => {
-    onUnauthorized(logout);
+    // An expired token is not a sign-out: the user is asked to sign in and comes back afterwards
+    onUnauthorized(dropSession);
     if (!getStoredToken()) return;
     fetchMe()
       .then(setUser)
       .catch(() => storeToken(null))
       .finally(() => setStatus('ready'));
-  }, [logout]);
+  }, [dropSession]);
 
   const applyToken = useCallback((data) => {
     storeToken(data.access_token);
+    setSignedOut(false);
     setUser(data.user);
     return data.user;
   }, []);
@@ -36,8 +45,8 @@ export default function AuthProvider({ children }) {
   const signUp = useCallback(async (payload) => applyToken(await register(payload)), [applyToken]);
 
   const value = useMemo(
-    () => ({ user, status, signIn, signUp, logout }),
-    [user, status, signIn, signUp, logout],
+    () => ({ user, status, signedOut, signIn, signUp, logout }),
+    [user, status, signedOut, signIn, signUp, logout],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

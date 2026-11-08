@@ -1,12 +1,13 @@
-import { Suspense } from 'react';
-import { LogoutOutlined } from '@ant-design/icons';
+import { Suspense, useState } from 'react';
+import { KeyOutlined, LogoutOutlined } from '@ant-design/icons';
 import { Avatar, Button, Flex, Grid, Layout, Menu, Typography } from 'antd';
-import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Outlet, useLocation } from 'react-router-dom';
 import { ROLE_LABELS } from '../auth/roles';
 import { menuFor } from '../auth/staffMenu';
 import useAuth from '../auth/useAuth';
 import Logo from '../components/Logo';
 import PageSpinner from '../components/PageSpinner';
+import ProfileDrawer from '../components/ProfileDrawer';
 import { initials } from '../utils/format';
 
 const { Sider, Header, Content } = Layout;
@@ -16,14 +17,13 @@ const { Text } = Typography;
 export default function StaffLayout() {
   const { user, logout } = useAuth();
   const location = useLocation();
-  const navigate = useNavigate();
+  const [profileOpen, setProfileOpen] = useState(false);
   const screens = Grid.useBreakpoint();
   const items = menuFor(user.role);
   const selected = items.find((item) => location.pathname.startsWith(item.path))?.path;
 
   const signOut = () => {
-    logout();
-    navigate('/');
+    logout(); // RequireRole then leads home
   };
 
   return (
@@ -57,6 +57,14 @@ export default function StaffLayout() {
             </Flex>
             <Button
               type="text"
+              icon={<KeyOutlined />}
+              onClick={() => setProfileOpen(true)}
+              aria-label="Змінити пароль"
+              title="Змінити пароль"
+              style={{ color: '#c3c6ce' }}
+            />
+            <Button
+              type="text"
               icon={<LogoutOutlined />}
               onClick={signOut}
               aria-label="Вийти"
@@ -73,6 +81,7 @@ export default function StaffLayout() {
           </Suspense>
         </Content>
       </Layout>
+      <ProfileDrawer open={profileOpen} onClose={() => setProfileOpen(false)} />
     </Layout>
   );
 }

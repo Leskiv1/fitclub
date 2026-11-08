@@ -1,18 +1,20 @@
-import { Suspense } from 'react';
+import { Suspense, useState } from 'react';
 import {
   CalendarOutlined,
   CreditCardOutlined,
   IdcardOutlined,
   LogoutOutlined,
+  SettingOutlined,
   ScheduleOutlined,
   UserOutlined,
 } from '@ant-design/icons';
 import { Avatar, Button, Dropdown, Flex, Grid, Layout, Menu } from 'antd';
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import useAuth from '../auth/useAuth';
 import Logo from '../components/Logo';
 import NotificationBell from '../components/NotificationBell';
 import PageSpinner from '../components/PageSpinner';
+import ProfileDrawer from '../components/ProfileDrawer';
 import { initials } from '../utils/format';
 
 const { Header, Content } = Layout;
@@ -30,20 +32,19 @@ export default function ClientLayout() {
   const { user, logout } = useAuth();
   const screens = Grid.useBreakpoint();
   const location = useLocation();
-  const navigate = useNavigate();
+  const [profileOpen, setProfileOpen] = useState(false);
   const isDesktop = screens.md;
 
   const userMenu = {
     items: [
       { key: 'name', label: user.full_name ?? user.email, disabled: true },
+      { key: 'profile', label: 'Мій профіль', icon: <SettingOutlined /> },
       { type: 'divider' },
       { key: 'logout', label: 'Вийти', icon: <LogoutOutlined />, danger: true },
     ],
     onClick: ({ key }) => {
-      if (key === 'logout') {
-        logout();
-        navigate('/');
-      }
+      if (key === 'profile') setProfileOpen(true);
+      if (key === 'logout') logout(); // RequireRole then leads home
     },
   };
 
@@ -96,6 +97,7 @@ export default function ClientLayout() {
           ))}
         </nav>
       )}
+      <ProfileDrawer open={profileOpen} onClose={() => setProfileOpen(false)} />
     </Layout>
   );
 }

@@ -140,6 +140,21 @@ class BookingFacade:
         self.session.commit()
         return action.action, booking
 
+    def last_action(self, actor: User) -> BookingAction | None:
+        """What "undo" would revert now — shown to the user before they confirm it."""
+        return self.actions.last_not_undone(actor.id, lock=False)
+
+    def mark_attendance(self, booking_id: int, attended: bool) -> Booking:
+        """The trainer (or staff) marks who came to a session; possible once the session has started."""
+        booking = self.get(booking_id)
+        if booking.status == BookingStatus.CANCELLED:
+            raise BusinessRuleError("Запис скасовано — позначити присутність не можна")
+        if booking.session.start_at > self.clock.now():
+            raise BusinessRuleError("Присутність позначають після початку заняття")
+        booking.status = BookingStatus.ATTENDED if attended else BookingStatus.BOOKED
+        self.session.commit()
+        return booking
+
     def get(self, booking_id: int) -> Booking:
         booking = self.bookings.get(booking_id)
         if booking is None:

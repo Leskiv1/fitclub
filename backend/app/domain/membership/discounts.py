@@ -62,7 +62,7 @@ class StudentDiscount(DiscountStrategy):
             raise BusinessRuleError("Вкажіть номер студентського квитка у форматі КВ12345678")
         if context.client.age(context.today) >= STUDENT_MAX_AGE_EXCLUSIVE:
             raise BusinessRuleError(
-                f"Студентська знижка діє для клієнтів до {STUDENT_MAX_AGE_EXCLUSIVE} років"
+                f"Студентська знижка діє для клієнтів до {STUDENT_MAX_AGE_EXCLUSIVE} року"
             )
 
 

@@ -144,9 +144,9 @@ export default function DashboardPage() {
               <BarChart data={data.daily}>
                 <XAxis
                   dataKey="date"
-                  tickFormatter={(d) => dayjs(d).format('dd')}
+                  tickFormatter={(d) => dayjs(d).format('D.MM')}
                   fontSize={12}
-                  interval={0}
+                  minTickGap={8}
                 />
                 <YAxis allowDecimals={false} fontSize={12} width={32} />
                 <Tooltip

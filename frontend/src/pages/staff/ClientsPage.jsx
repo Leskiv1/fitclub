@@ -5,7 +5,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { searchClients } from '../../api/clients';
 import LoadError from '../../components/LoadError';
 import PageHeader from '../../components/PageHeader';
-import { MembershipStatusTag } from '../../components/StatusTag';
+import { MembershipTag } from '../../components/StatusTag';
 import ClientFormDrawer from '../../components/staff/ClientFormDrawer';
 import useApi from '../../hooks/useApi';
 import { dayjs } from '../../utils/dates';
@@ -28,8 +28,8 @@ const columns = [
   },
   {
     title: 'Статус',
-    dataIndex: ['membership', 'status'],
-    render: (status) => (status ? <MembershipStatusTag status={status} /> : '—'),
+    dataIndex: 'membership',
+    render: (membership) => (membership ? <MembershipTag membership={membership} /> : '—'),
   },
   {
     title: 'Дійсний до',

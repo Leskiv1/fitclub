@@ -27,6 +27,8 @@ export const visits = (n) => `${n} ${plural(n, 'відвідування', 'ві
 
 // The API's days_left counts days after today, so 0 means "today is the last day"
 export function daysLeftLabel(membership) {
+  // the daily check may not have marked it expired yet (e.g. right after the server was off)
+  if (membership.end_date < dayjs().format(ISO_DATE)) return 'Термін дії минув';
   if (membership.start_date > dayjs().format(ISO_DATE)) {
     return `Почнеться ${dayjs(membership.start_date).format('DD.MM.YYYY')}`;
   }

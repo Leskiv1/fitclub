@@ -1,7 +1,7 @@
 from pydantic import EmailStr, Field
 
-from app.domain.models import Role, User
-from app.schemas.common import Schema
+from app.domain.models import NotificationChannel, Role, User
+from app.schemas.common import Password, Phone, Schema
 
 
 class LoginRequest(Schema):
@@ -37,3 +37,15 @@ class TokenResponse(Schema):
     token_type: str = "bearer"
     expires_in: int = Field(description="Скільки секунд дійсний токен")
     user: CurrentUserRead
+
+
+class PasswordChange(Schema):
+    current_password: str = Field(min_length=1, max_length=128)
+    new_password: Password
+
+
+class ProfileUpdate(Schema):
+    """What a client may change about themselves; the rest is edited at the reception."""
+
+    phone: Phone | None = None
+    notification_channel: NotificationChannel | None = None

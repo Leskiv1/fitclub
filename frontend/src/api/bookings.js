@@ -32,3 +32,15 @@ export async function fetchClientBookings(clientId, upcoming) {
   });
   return data;
 }
+
+// What "undo" would revert now: { action: 'book' | 'cancel', booking } or null
+export async function fetchLastBookingAction() {
+  const { data } = await apiClient.get('/bookings/last-action');
+  return data;
+}
+
+// The session's trainer or staff marks who came (possible once the session has started)
+export async function markAttendance(bookingId, attended) {
+  const { data } = await apiClient.post(`/bookings/${bookingId}/attendance`, { attended });
+  return data;
+}
