@@ -38,13 +38,42 @@
 Chain of Responsibility, Command, Observer та інші), принципах SOLID і GRASP.
 
 ## Діаграми
-Зображення діаграм — у папці [`diagrams/`](diagrams):
-- [`use-case.png`](diagrams/use-case.png) — Use Case діаграма: актори системи (гість, клієнт, тренер,
-  адміністратори рецепції й клубу, зовнішні платіжний сервіс і сервіс розсилки) та їхні прецеденти,
-  згруповані за функціями — абонементи, відвідування, заняття, адміністрування, звіти, сповіщення.
-- [`class-diagram.png`](diagrams/class-diagram.png) — діаграма класів предметної області: сутності клубу
-  (клієнти, тренери, зали, тарифи, абонементи, відвідування, заняття, записи, оплати, сповіщення),
-  їхні атрибути, методи та зв'язки між ними.
+Зображення діаграм — у папці [`diagrams/`](diagrams). Там же лежать вихідні файли draw.io, які можна
+відкрити й редагувати в [draw.io](https://app.diagrams.net) (кожна сторінка діаграми — окрема вкладка):
+[`use-case.drawio`](diagrams/use-case.drawio), [`class-diagram.drawio`](diagrams/class-diagram.drawio),
+[`er-diagram.drawio`](diagrams/er-diagram.drawio), [`sequence-diagrams.drawio`](diagrams/sequence-diagrams.drawio).
+Великі діаграми поділено на сторінки, щоб текст лишався читабельним на аркуші A4.
+
+**Use Case** — актори (гість, клієнт, тренер, адміністратори рецепції й клубу, планувальник, платіжний сервіс
+та сервіс розсилки) і прецеденти, згруповані за пунктами завдання:
+[`use-case-1.png`](diagrams/use-case-1.png) (гостьова частина, облік клієнтів, відвідування),
+[`use-case-2.png`](diagrams/use-case-2.png) (тренери, запис на заняття),
+[`use-case-3.png`](diagrams/use-case-3.png) (тарифні плани, сповіщення, звіти).
+
+**Діаграма класів** — одинадцять сторінок; GoF-патерни позначено кольором заливки класу, роль класу в патерні —
+стереотипом над назвою:
+- [`class-01.png`](diagrams/class-01.png), [`class-02.png`](diagrams/class-02.png) — огляд предметної області:
+  користувачі, абонементи й тарифи; розклад, записи й сповіщення;
+- по сторінці на кожен шаблон: [`class-03.png`](diagrams/class-03.png) State,
+  [`class-04.png`](diagrams/class-04.png) Chain of Responsibility, [`class-05.png`](diagrams/class-05.png) Command,
+  [`class-06.png`](diagrams/class-06.png) Facade, [`class-07.png`](diagrams/class-07.png) Factory Method,
+  [`class-08.png`](diagrams/class-08.png) Decorator, [`class-09.png`](diagrams/class-09.png) Strategy,
+  [`class-10.png`](diagrams/class-10.png) Observer, [`class-11.png`](diagrams/class-11.png) Template Method
+  і Strategy експорту звітів.
+
+**База даних** — 17 таблиць PostgreSQL з ключами й зв'язками:
+[`er-1.png`](diagrams/er-1.png) (користувачі, клієнти, тренери, розклад і записи),
+[`er-2.png`](diagrams/er-2.png) (абонементи, тарифи, сповіщення й налаштування).
+
+**Діаграми послідовності** — ключові сценарії та взаємодія патернів у них:
+[`seq-purchase-1.png`](diagrams/seq-purchase-1.png) і [`seq-purchase-2.png`](diagrams/seq-purchase-2.png)
+(купівля абонемента: розрахунок ціни, оформлення й оплата),
+[`seq-check-in.png`](diagrams/seq-check-in.png) (реєстрація відвідування),
+[`seq-booking-1.png`](diagrams/seq-booking-1.png) і [`seq-booking-2.png`](diagrams/seq-booking-2.png)
+(запис на заняття, відміна останньої дії),
+[`seq-notifications-1.png`](diagrams/seq-notifications-1.png) і
+[`seq-notifications-2.png`](diagrams/seq-notifications-2.png) (щоденна перевірка абонементів, надсилання сповіщень),
+[`seq-reports.png`](diagrams/seq-reports.png) (формування й експорт звіту).
 
 ## Структура репозиторію
 ```
@@ -63,7 +92,7 @@ frontend/
     api/            — HTTP-клієнт (Axios) і запити до API
     pages/          — сторінки застосунку
     theme/          — тема Ant Design
-diagrams/           — UML-діаграми (PNG)
+diagrams/           — UML-діаграми (PNG і вихідні файли draw.io)
 seed/               — скрипт демо-даних
 docker-compose.yml  — PostgreSQL
 .env.example        — приклад змінних середовища
