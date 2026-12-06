@@ -128,19 +128,26 @@ def seed_staff(session) -> list[Trainer]:
     weekdays_morning = [(d, time(7, 0), time(15, 0)) for d in range(5)]
     weekdays_evening = [(d, time(14, 0), time(22, 0)) for d in range(5)]
     weekend = [(d, time(9, 0), time(17, 0)) for d in (5, 6)]
+    # photos are static files of the frontend: frontend/public/trainers/<slug>.jpg
     profiles = [
-        ("Ірина Мельник", "Йога, пілатес, стретчинг", weekdays_morning + weekend[:1]),
-        ("Андрій Коваль", "Кросфіт, функціональний тренінг", weekdays_evening),
-        ("Олег Бойко", "Силові тренування, бодібілдинг", weekdays_morning),
-        ("Дарина Литвин", "Аеробіка, зумба, танцювальний фітнес", weekdays_evening + weekend),
+        ("Ірина Мельник", "Йога, пілатес, стретчинг", weekdays_morning + weekend[:1], "iryna-melnyk"),
+        ("Андрій Коваль", "Кросфіт, функціональний тренінг", weekdays_evening, "andrii-koval"),
+        ("Олег Бойко", "Силові тренування, бодібілдинг", weekdays_morning, "oleh-boiko"),
+        (
+            "Дарина Литвин",
+            "Аеробіка, зумба, танцювальний фітнес",
+            weekdays_evening + weekend,
+            "daryna-lytvyn",
+        ),
     ]
     trainers = []
-    for n, (name, specialization, shifts) in enumerate(profiles, start=1):
+    for n, (name, specialization, shifts, photo) in enumerate(profiles, start=1):
         trainer = Trainer(
             user=user(f"trainer{n}@fitclub.example", Role.TRAINER, "trainer123"),
             full_name=name,
             specialization=specialization,
             bio=f"Досвід роботи понад {years(rng.randint(3, 12))}.",
+            photo_url=f"/trainers/{photo}.jpg",
             work_shifts=[WorkShift(weekday=d, start_time=s, end_time=e) for d, s, e in shifts],
         )
         trainers.append(trainer)
