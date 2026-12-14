@@ -3,7 +3,7 @@ import { fetchMe, login, register } from '../api/auth';
 import { getStoredToken, onUnauthorized, storeToken } from '../api/client';
 import AuthContext from './AuthContext';
 
-// Keeps the signed-in user: the JWT lives in localStorage, the user is re-read from /auth/me
+// Keeps the signed-in user: the JWT lives in the tab's sessionStorage, the user is re-read from /auth/me
 export default function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [status, setStatus] = useState(() => (getStoredToken() ? 'loading' : 'ready'));
