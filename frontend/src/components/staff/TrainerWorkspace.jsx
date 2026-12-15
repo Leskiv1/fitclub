@@ -16,7 +16,8 @@ import WeekNavigator from './WeekNavigator';
 const { Text, Paragraph } = Typography;
 
 function WeekSchedule({ trainerId }) {
-  const [offset, setOffset] = useState(0);
+  // On Sunday the current week is almost over: open the next one
+  const [offset, setOffset] = useState(() => (dayjs().day() === 0 ? 1 : 0));
   const [selected, setSelected] = useState(null);
   const monday = weekStart(dayjs()).add(offset, 'week');
 

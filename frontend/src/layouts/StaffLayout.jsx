@@ -1,12 +1,13 @@
-import { Suspense } from 'react';
-import { LogoutOutlined } from '@ant-design/icons';
+import { Suspense, useState } from 'react';
+import { KeyOutlined, LogoutOutlined } from '@ant-design/icons';
 import { Avatar, Button, Flex, Grid, Layout, Menu, Typography } from 'antd';
-import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Outlet, useLocation } from 'react-router-dom';
 import { ROLE_LABELS } from '../auth/roles';
 import { menuFor } from '../auth/staffMenu';
 import useAuth from '../auth/useAuth';
 import Logo from '../components/Logo';
 import PageSpinner from '../components/PageSpinner';
+import ProfileDrawer from '../components/ProfileDrawer';
 import { initials } from '../utils/format';
 
 const { Sider, Header, Content } = Layout;
@@ -16,14 +17,13 @@ const { Text } = Typography;
 export default function StaffLayout() {
   const { user, logout } = useAuth();
   const location = useLocation();
-  const navigate = useNavigate();
+  const [profileOpen, setProfileOpen] = useState(false);
   const screens = Grid.useBreakpoint();
   const items = menuFor(user.role);
   const selected = items.find((item) => location.pathname.startsWith(item.path))?.path;
 
   const signOut = () => {
-    logout();
-    navigate('/');
+    logout(); // RequireRole then leads home
   };
 
   return (
@@ -45,23 +45,41 @@ export default function StaffLayout() {
             }))}
             style={{ flex: 1, borderInlineEnd: 'none' }}
           />
-          <Flex align="center" gap={12} className="staff-sider__user">
-            <Avatar style={{ background: 'var(--fc-primary)', flexShrink: 0 }}>
-              {initials(user.full_name ?? user.email)}
-            </Avatar>
-            <Flex vertical style={{ minWidth: 0, flex: 1 }}>
-              <Text ellipsis style={{ color: '#fff' }}>
-                {user.full_name ?? user.email}
-              </Text>
-              <Text style={{ color: '#c3c6ce', fontSize: 12 }}>{ROLE_LABELS[user.role]}</Text>
+          {/* two rows: on a 240 px sider the role ("Адміністратор") must not share a line with buttons */}
+          <Flex vertical gap={8} className="staff-sider__user">
+            <Flex align="center" gap={12}>
+              <Avatar style={{ background: 'var(--fc-primary)', flexShrink: 0 }}>
+                {initials(user.full_name ?? user.email)}
+              </Avatar>
+              <Flex vertical style={{ minWidth: 0, flex: 1 }}>
+                <Text ellipsis style={{ color: '#fff' }}>
+                  {user.full_name ?? user.email}
+                </Text>
+                <Text style={{ color: '#c3c6ce', fontSize: 12, whiteSpace: 'nowrap' }}>
+                  {ROLE_LABELS[user.role]}
+                </Text>
+              </Flex>
             </Flex>
-            <Button
-              type="text"
-              icon={<LogoutOutlined />}
-              onClick={signOut}
-              aria-label="Вийти"
-              style={{ color: '#c3c6ce' }}
-            />
+            <Flex gap={4}>
+              <Button
+                type="text"
+                size="small"
+                icon={<KeyOutlined />}
+                onClick={() => setProfileOpen(true)}
+                style={{ color: '#c3c6ce' }}
+              >
+                Пароль
+              </Button>
+              <Button
+                type="text"
+                size="small"
+                icon={<LogoutOutlined />}
+                onClick={signOut}
+                style={{ color: '#c3c6ce' }}
+              >
+                Вийти
+              </Button>
+            </Flex>
           </Flex>
         </Flex>
       </Sider>
@@ -73,6 +91,7 @@ export default function StaffLayout() {
           </Suspense>
         </Content>
       </Layout>
+      <ProfileDrawer open={profileOpen} onClose={() => setProfileOpen(false)} />
     </Layout>
   );
 }

@@ -77,8 +77,18 @@ export default function TrainersPage() {
             <Form.Item name="bio" label="Про тренера">
               <Input.TextArea rows={2} />
             </Form.Item>
-            <Form.Item name="photo_url" label="Посилання на фото" rules={[{ type: 'url' }]}>
-              <Input placeholder="https://…" />
+            <Form.Item
+              name="photo_url"
+              label="Посилання на фото"
+              extra="Адреса https://… або шлях до файлу на сайті, напр. /trainers/ім'я.jpg"
+              rules={[
+                {
+                  pattern: /^(https?:\/\/\S+|\/\S+)$/,
+                  message: 'Вкажіть адресу https://… або шлях, що починається з /',
+                },
+              ]}
+            >
+              <Input placeholder="https://… або /trainers/…" />
             </Form.Item>
             <Form.Item name="email" label="Email для входу" rules={emailRules}>
               <Input />

@@ -18,11 +18,22 @@ export const DISCOUNTS = [
     value: 'promo',
     label: DISCOUNT_LABELS.promo,
     hint: 'Код з акції клубу.',
-    reference: { placeholder: 'AUTUMN10', label: 'Промокод' },
+    reference: { placeholder: 'Код з акції', label: 'Промокод' },
   },
 ];
 
 export const discountByValue = (value) => DISCOUNTS.find((d) => d.value === value);
+
+// Same limit as StudentDiscount on the server; used only to grey the option out in advance
+const STUDENT_MAX_AGE_EXCLUSIVE = 21;
+
+// Why a discount cannot be chosen for this client (null — it can); the server checks it again
+export function discountUnavailable(value, client) {
+  if (value === 'student' && client && client.age >= STUDENT_MAX_AGE_EXCLUSIVE) {
+    return `Лише до ${STUDENT_MAX_AGE_EXCLUSIVE} року — клієнту ${client.age}`;
+  }
+  return null;
+}
 
 // Request body part: null until a discount that needs a reference has one
 export function buildDiscount(type, reference) {

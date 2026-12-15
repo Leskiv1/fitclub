@@ -9,10 +9,11 @@ from app.core.security import (
     hash_password,
     verify_password,
 )
-from app.domain.errors import AuthenticationError
+from app.domain.errors import AuthenticationError, BusinessRuleError, PermissionDeniedError
 from app.domain.models import Client, User
 from app.repositories.users import UserRepository
-from app.schemas.clients import ClientCreate
+from app.schemas.auth import PasswordChange, ProfileUpdate
+from app.schemas.clients import ClientCreate, ClientUpdate
 from app.services.clients import ClientService
 
 WRONG_CREDENTIALS = "Невірний email або пароль"
@@ -43,6 +44,23 @@ class AuthService:
         client = ClientService(self.session).create(data)
         token, expires_in = create_access_token(client.user.id, client.user.role)
         return client, token, expires_in
+
+    def change_password(self, user: User, data: PasswordChange) -> None:
+        """Any signed-in user; a wrong current password is a 422, not a 401 that would sign them out."""
+        if not verify_password(data.current_password, user.password_hash):
+            raise BusinessRuleError("Поточний пароль невірний")
+        if data.current_password == data.new_password:
+            raise BusinessRuleError("Новий пароль має відрізнятися від поточного")
+        user.password_hash = hash_password(data.new_password)
+        self.session.commit()
+
+    def update_profile(self, user: User, data: ProfileUpdate) -> User:
+        """A client changes their own phone and notification channel (uniqueness is checked as usual)."""
+        if user.client is None:
+            raise PermissionDeniedError("Контактні дані в профілі змінює лише клієнт")
+        changes = ClientUpdate(**data.model_dump(exclude_unset=True))
+        ClientService(self.session).update(user.client.id, changes)
+        return user
 
     def user_from_token(self, token: str) -> User:
         """The user is re-read on every request, so a deactivated account loses access immediately."""

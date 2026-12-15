@@ -108,6 +108,42 @@ class BookingRepository(BaseRepository[Booking]):
             )
         )
 
+    def booked_between(self, client_id: int, start: datetime, end: datetime) -> Sequence[Booking]:
+        """The client's active bookings of sessions that start in [start, end)."""
+        query = (
+            select(Booking)
+            .join(TrainingSession, Booking.session_id == TrainingSession.id)
+            .where(
+                Booking.client_id == client_id,
+                Booking.status == BookingStatus.BOOKED,
+                TrainingSession.start_at >= start,
+                TrainingSession.start_at < end,
+            )
+            .options(selectinload(Booking.session))
+        )
+        return self.session.scalars(query).all()
+
+    def overlapping_for(
+        self, client_id: int, start: datetime, end: datetime, *, exclude_session_id: int | None
+    ) -> Booking | None:
+        """The client's active booking of another, not cancelled session that overlaps [start, end)."""
+        query = (
+            select(Booking)
+            .join(TrainingSession, Booking.session_id == TrainingSession.id)
+            .where(
+                Booking.client_id == client_id,
+                Booking.status != BookingStatus.CANCELLED,
+                TrainingSession.is_cancelled.is_(False),
+                TrainingSession.start_at < end,
+                TrainingSession.end_at > start,
+            )
+            .options(selectinload(Booking.session))
+            .limit(1)
+        )
+        if exclude_session_id is not None:
+            query = query.where(TrainingSession.id != exclude_session_id)
+        return self.session.scalar(query)
+
     def for_client(self, client_id: int, *, since: datetime | None = None) -> Sequence[Booking]:
         query = (
             select(Booking)
@@ -128,7 +164,9 @@ class BookingRepository(BaseRepository[Booking]):
             select(Booking)
             .where(Booking.session_id == session_id, Booking.status != BookingStatus.CANCELLED)
             .options(selectinload(Booking.client))
-            .order_by(Booking.created_at)
+            # id breaks ties: bookings made in one batch share created_at, and without it PostgreSQL may
+            # return them in any order — a marked participant would jump to the end of the list
+            .order_by(Booking.created_at, Booking.id)
         )
         return self.session.scalars(query).all()
 
@@ -136,13 +174,15 @@ class BookingRepository(BaseRepository[Booking]):
 class BookingActionRepository(BaseRepository[BookingAction]):
     model = BookingAction
 
-    def last_not_undone(self, actor_user_id: int) -> BookingAction | None:
-        """The user's latest action that can still be undone, locked against a double undo."""
+    def last_not_undone(self, actor_user_id: int, *, lock: bool = True) -> BookingAction | None:
+        """The user's latest action that can still be undone; locked against a double undo when the
+        caller is going to undo it, read without a lock when it is only shown."""
         query = (
             select(BookingAction)
             .where(BookingAction.actor_user_id == actor_user_id, BookingAction.undone_at.is_(None))
             .order_by(BookingAction.created_at.desc(), BookingAction.id.desc())
             .limit(1)
-            .with_for_update()
         )
+        if lock:
+            query = query.with_for_update()
         return self.session.scalar(query)

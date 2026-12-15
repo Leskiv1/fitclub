@@ -43,10 +43,10 @@ async function loadDashboard() {
     visitsToday: today.length,
     revenue: summaryItems(income).find((i) => i.kind === 'money')?.value ?? 0,
     incomePeriod: income.period,
-    incomeByDay: (findTable(income, 'period')?.rows ?? []).map((r) => ({
-      ...r,
-      revenue: Number(r.revenue),
-    })),
+    // the month report lists every day of the month; days after today would be an empty tail
+    incomeByDay: (findTable(income, 'period')?.rows ?? [])
+      .filter((r) => r.period <= todayIso)
+      .map((r) => ({ ...r, revenue: Number(r.revenue) })),
     daily,
     warningDays: settings.expiry_warning_days,
     expiring: clients
@@ -144,9 +144,9 @@ export default function DashboardPage() {
               <BarChart data={data.daily}>
                 <XAxis
                   dataKey="date"
-                  tickFormatter={(d) => dayjs(d).format('dd')}
+                  tickFormatter={(d) => dayjs(d).format('D.MM')}
                   fontSize={12}
-                  interval={0}
+                  minTickGap={8}
                 />
                 <YAxis allowDecimals={false} fontSize={12} width={32} />
                 <Tooltip

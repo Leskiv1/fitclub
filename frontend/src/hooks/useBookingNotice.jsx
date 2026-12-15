@@ -26,6 +26,7 @@ export default function useBookingNotice(onChanged) {
 
       notification.success({
         key,
+        duration: 10, // seconds: time to notice and press "Відмінити"
         title: 'Ви записані',
         description: `${booking.session.title ?? 'Індивідуальне заняття'}, ${start.format('D MMMM, HH:mm')}`,
         actions: (

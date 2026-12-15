@@ -89,6 +89,7 @@ export default function ClientFormDrawer({ client, open, onClose, onSaved }) {
             style={{ width: '100%' }}
             disabledDate={(d) => d.isAfter(dayjs())}
             defaultPickerValue={dayjs().subtract(25, 'year')}
+            showNow={false}
           />
         </Form.Item>
         <Form.Item name="phone" label="Телефон" normalize={normalizePhone} rules={phoneRules}>
@@ -102,7 +103,7 @@ export default function ClientFormDrawer({ client, open, onClose, onSaved }) {
             name="password"
             label="Пароль для входу в кабінет"
             rules={passwordRules}
-            extra="Передайте клієнту — він зможе змінити його пізніше"
+            extra="Передайте клієнту — змінити пароль він може в кабінеті: меню профілю → «Мій профіль»"
           >
             <Input.Password autoComplete="new-password" />
           </Form.Item>

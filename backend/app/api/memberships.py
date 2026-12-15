@@ -20,6 +20,7 @@ from app.domain.errors import BusinessRuleError, PermissionDeniedError
 from app.domain.models import PaymentMethod, Role, User
 from app.schemas.common import Page
 from app.schemas.memberships import (
+    FreezeIn,
     MembershipRead,
     PromoCodeCreate,
     PromoCodeRead,
@@ -39,8 +40,8 @@ def get_purchase_facade(db: DbSession, clock: ClockDep, events: EventBusDep) -> 
     return MembershipPurchaseFacade(db, clock=clock, events=events)
 
 
-def get_membership_service(db: DbSession) -> MembershipService:
-    return MembershipService(db)
+def get_membership_service(db: DbSession, clock: ClockDep) -> MembershipService:
+    return MembershipService(db, clock)
 
 
 def get_promo_code_service(db: DbSession) -> PromoCodeService:
@@ -104,9 +105,14 @@ def get_membership(membership_id: int, user: CurrentUser, service: MembershipSer
     return MembershipRead.from_model(membership)
 
 
-@router.post("/memberships/{membership_id}/freeze", summary="Заморозити (персонал)", dependencies=STAFF_ONLY)
-def freeze_membership(membership_id: int, service: MembershipServiceDep) -> MembershipRead:
-    return MembershipRead.from_model(service.freeze(membership_id))
+@router.post(
+    "/memberships/{membership_id}/freeze",
+    summary="Заморозити до дати (персонал)",
+    description="Записи клієнта на заняття до кінця заморозки скасовуються, місця звільняються.",
+    dependencies=STAFF_ONLY,
+)
+def freeze_membership(membership_id: int, data: FreezeIn, service: MembershipServiceDep) -> MembershipRead:
+    return MembershipRead.from_model(service.freeze(membership_id, data.until))
 
 
 @router.post(

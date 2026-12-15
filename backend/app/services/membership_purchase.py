@@ -63,6 +63,7 @@ class Quote:
     end_date: date
     visits_left: int | None
     start_options: list[date] = field(default_factory=list)  # days the buyer may choose instead
+    start_reason: str | None = None  # why the earliest day is not today: renewal | club_closed
 
 
 class PaymentProcessor:
@@ -122,7 +123,7 @@ class MembershipPurchaseFacade:
         self, request: PurchaseRequest, today: date
     ) -> tuple[Client, TariffPlan, list[MembershipOption], Quote]:
         client, tariff, options = self._load(request)
-        allowed = self._start_options(client, today)
+        allowed, reason = self._start_options(client, today)
         start = self._start_date(request.start_date, allowed)
         terms = factory_for(tariff.type).create_membership(tariff, start)  # transient, never added
 
@@ -146,6 +147,7 @@ class MembershipPurchaseFacade:
             end_date=terms.end_date,
             visits_left=terms.visits_left,
             start_options=allowed,
+            start_reason=reason,
         )
         return client, tariff, options, quote
 
@@ -169,7 +171,7 @@ class MembershipPurchaseFacade:
             options.append(option)
         return client, tariff, options
 
-    def _start_options(self, client: Client, today: date) -> list[date]:
+    def _start_options(self, client: Client, today: date) -> tuple[list[date], str | None]:
         """Days the club works, from the first usable one for a month; a purchase during a running
         membership continues it, so the choice starts the day after it ends (renewal)."""
         running = self.memberships.latest_running(client.id, today)
@@ -178,7 +180,12 @@ class MembershipPurchaseFacade:
         if now.date() != today:  # a quote "as of" another day (tests): treat it as that day's start
             now = datetime.combine(today, time.min, tzinfo=self.clock.zone)
         hours = ClubSettingsCache().get(self.session).opening_hours  # GoF Singleton
-        return start_options(hours, now, not_before)
+        allowed = start_options(hours, now, not_before)
+        if running is not None:
+            return allowed, "renewal"
+        if allowed and allowed[0] > today:
+            return allowed, "club_closed"  # closed today (a day off) or already after closing time
+        return allowed, None
 
     @staticmethod
     def _start_date(requested: date | None, allowed: list[date]) -> date:

@@ -1,18 +1,29 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Alert, Checkbox, Col, Form, Input, Modal, Radio, Row, Select } from 'antd';
 import { fetchOptions, fetchTariffs } from '../../api/catalog';
+import { fetchClient } from '../../api/clients';
 import { purchaseMembership } from '../../api/memberships';
 import useApi from '../../hooks/useApi';
 import useQuote from '../../hooks/useQuote';
-import { buildDiscount, discountByValue, DISCOUNTS } from '../../utils/discounts';
+import {
+  buildDiscount,
+  discountByValue,
+  DISCOUNTS,
+  discountUnavailable,
+} from '../../utils/discounts';
 import { getErrorMessage } from '../../utils/errors';
 import { formatMoney, sortTariffs, tariffSummary } from '../../utils/format';
 import PriceSummary from '../PriceSummary';
 import StartDatePicker from '../StartDatePicker';
 
-async function loadCatalog() {
-  const [tariffs, options] = await Promise.all([fetchTariffs(), fetchOptions()]);
+async function loadCatalog(clientId) {
+  const [tariffs, options, client] = await Promise.all([
+    fetchTariffs(),
+    fetchOptions(),
+    fetchClient(clientId),
+  ]);
   return {
+    client,
     tariffs: sortTariffs(tariffs.filter((t) => t.is_active)),
     options: options.filter((o) => o.is_active),
   };
@@ -21,7 +32,8 @@ async function loadCatalog() {
 // Ф-5 at the reception: the same purchase facade as the client's page, but for a chosen client
 // and paid in cash or by card
 export default function SellMembershipModal({ clientId, open, onClose, onSold }) {
-  const { data: catalog } = useApi(loadCatalog);
+  const loadForClient = useCallback(() => loadCatalog(clientId), [clientId]);
+  const { data: catalog } = useApi(loadForClient);
   const [tariffId, setTariffId] = useState(null);
   const [optionIds, setOptionIds] = useState([]);
   const [discountType, setDiscountType] = useState('none');
@@ -40,7 +52,7 @@ export default function SellMembershipModal({ clientId, open, onClose, onSold })
         start_date: startDate ?? undefined,
       }
     : null;
-  const { quote, error: quoteError, pending } = useQuote(open ? payload : null);
+  const { quote, error: quoteError, pending, lastQuote } = useQuote(open ? payload : null);
   const discount = discountByValue(discountType);
 
   const pay = async () => {
@@ -99,7 +111,14 @@ export default function SellMembershipModal({ clientId, open, onClose, onSold })
                   setDiscountType(v);
                   setReference('');
                 }}
-                options={DISCOUNTS.map((d) => ({ value: d.value, label: d.label }))}
+                options={DISCOUNTS.map((d) => {
+                  const unavailable = discountUnavailable(d.value, catalog?.client);
+                  return {
+                    value: d.value,
+                    label: unavailable ? `${d.label} — ${unavailable}` : d.label,
+                    disabled: Boolean(unavailable),
+                  };
+                })}
               />
             </Form.Item>
             {discount.reference && (
@@ -129,7 +148,13 @@ export default function SellMembershipModal({ clientId, open, onClose, onSold })
           </Form>
         </Col>
         <Col xs={24} md={11}>
-          <PriceSummary quote={quote} error={quoteError} pending={pending} bordered={false} />
+          <PriceSummary
+            quote={quote}
+            error={quoteError}
+            pending={pending}
+            lastQuote={lastQuote}
+            bordered={false}
+          />
           {payError && (
             <Alert
               type="error"

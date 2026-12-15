@@ -4,6 +4,7 @@ from sqlalchemy import Select, or_, select
 from sqlalchemy.orm import selectinload
 
 from app.domain.models import Client, Membership
+from app.domain.phones import phone_search_variants
 from app.repositories.base import BaseRepository
 
 
@@ -30,5 +31,7 @@ class ClientRepository(BaseRepository[Client]):
         query = select(Client).order_by(Client.full_name, Client.id)
         if text and text.strip():
             pattern = f"%{text.strip()}%"
-            query = query.where(or_(Client.full_name.ilike(pattern), Client.phone.ilike(pattern)))
+            # "067…" or "380…" typed by a person also finds the stored canonical "+38067…"
+            by_phone = [Client.phone.ilike(f"%{v}%") for v in phone_search_variants(text)]
+            query = query.where(or_(Client.full_name.ilike(pattern), Client.phone.ilike(pattern), *by_phone))
         return query

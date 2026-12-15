@@ -109,8 +109,8 @@ def get_trainer_service(db: DbSession) -> TrainerService:
     return TrainerService(db)
 
 
-def get_hall_service(db: DbSession) -> HallService:
-    return HallService(db)
+def get_hall_service(db: DbSession, clock: ClockDep) -> HallService:
+    return HallService(db, clock)
 
 
 def get_tariff_service(db: DbSession) -> TariffPlanService:

@@ -9,9 +9,11 @@ const apiClient = axios.create({
 const TOKEN_KEY = 'fitclub.token';
 let unauthorizedHandler = null;
 
+// sessionStorage, not localStorage: each tab keeps its own session, so a client and a receptionist
+// can work side by side in one browser without one sign-in replacing the other's token
 export function getStoredToken() {
   try {
-    return localStorage.getItem(TOKEN_KEY);
+    return sessionStorage.getItem(TOKEN_KEY);
   } catch {
     return null;
   }
@@ -19,8 +21,8 @@ export function getStoredToken() {
 
 export function storeToken(token) {
   try {
-    if (token) localStorage.setItem(TOKEN_KEY, token);
-    else localStorage.removeItem(TOKEN_KEY);
+    if (token) sessionStorage.setItem(TOKEN_KEY, token);
+    else sessionStorage.removeItem(TOKEN_KEY);
   } catch {
     // Storage is unavailable (private mode): the session lives until the tab is closed
   }

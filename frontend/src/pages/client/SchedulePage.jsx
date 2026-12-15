@@ -43,6 +43,7 @@ function SessionModal({ session, booking, trainer, onClose, onChanged }) {
   const start = clubTime(session.start_at);
   const end = clubTime(session.end_at);
   const started = start.isBefore(dayjs());
+  const finished = end.isBefore(dayjs());
 
   const book = async () => {
     setBusy(true);
@@ -97,7 +98,11 @@ function SessionModal({ session, booking, trainer, onClose, onChanged }) {
         disabled={started || session.free_places <= 0}
         onClick={book}
       >
-        {started ? 'Заняття вже почалося' : 'Записатися на заняття'}
+        {finished
+          ? 'Заняття вже відбулося'
+          : started
+            ? 'Заняття вже почалося'
+            : 'Записатися на заняття'}
       </Button>
     );
   }
@@ -160,8 +165,16 @@ function SessionModal({ session, booking, trainer, onClose, onChanged }) {
 export default function SchedulePage() {
   const { user } = useAuth();
   const thisMonday = weekStart(dayjs());
-  const [weekOffset, setWeekOffset] = useState(0);
-  const [day, setDay] = useState(() => (dayjs().day() + 6) % 7);
+  // On Sunday the current week is almost over: open the next one (today's sessions are one click back)
+  const [weekOffset, setWeekOffset] = useState(() => (dayjs().day() === 0 ? 1 : 0));
+  const [day, setDay] = useState(() => (dayjs().day() === 0 ? 0 : (dayjs().day() + 6) % 7));
+
+  // Another week opens on Monday (the current week — on today), not on the day picked before
+  const shiftWeek = (delta) => {
+    const next = weekOffset + delta;
+    setWeekOffset(next);
+    setDay(next === 0 ? (dayjs().day() + 6) % 7 : 0);
+  };
   const [trainerId, setTrainerId] = useState();
   const [selectedId, setSelectedId] = useState(null);
 
@@ -205,7 +218,7 @@ export default function SchedulePage() {
             icon={<LeftOutlined />}
             aria-label="Попередній тиждень"
             disabled={weekOffset === 0}
-            onClick={() => setWeekOffset((w) => w - 1)}
+            onClick={() => shiftWeek(-1)}
           />
           <Text strong style={{ minWidth: 150, textAlign: 'center' }}>
             {monday.format('D MMM')} – {monday.add(6, 'day').format('D MMM YYYY')}
@@ -213,7 +226,7 @@ export default function SchedulePage() {
           <Button
             icon={<RightOutlined />}
             aria-label="Наступний тиждень"
-            onClick={() => setWeekOffset((w) => w + 1)}
+            onClick={() => shiftWeek(1)}
           />
         </Flex>
         <Select
@@ -226,7 +239,7 @@ export default function SchedulePage() {
         />
       </Flex>
 
-      <WeekDayPicker monday={monday} value={day} onChange={setDay} />
+      <WeekDayPicker start={monday} value={day} onChange={setDay} sessions={data?.sessions} />
 
       <Flex vertical gap={12} style={{ marginTop: 16 }}>
         {loading && !data && <PageSpinner />}

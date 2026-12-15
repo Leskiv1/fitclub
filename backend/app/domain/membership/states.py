@@ -19,7 +19,7 @@ class MembershipState:
     def check_in(self, membership: Membership, moment: datetime) -> Visit:
         self._forbid("зареєструвати відвідування за")
 
-    def freeze(self, membership: Membership, on: date) -> None:
+    def freeze(self, membership: Membership, on: date, until: date | None = None) -> None:
         self._forbid("заморозити")
 
     def unfreeze(self, membership: Membership, on: date) -> None:
@@ -71,15 +71,26 @@ class ActiveState(MembershipState):
                 membership.status = MembershipStatus.EXPIRED  # the last visit of a pack ends the membership
         return visit
 
-    def freeze(self, membership: Membership, on: date) -> None:
+    def freeze(self, membership: Membership, on: date, until: date | None = None) -> None:
+        """Pause from `on`; with `until` (the last frozen day) the daily check unfreezes it afterwards."""
         factory = factory_for(membership.tariff_plan.type)
         if not factory.freezable:
             raise BusinessRuleError("Абонемент цього типу не можна заморозити")
-        if membership.frozen_days >= factory.max_freeze_days:
+        remaining = factory.max_freeze_days - membership.frozen_days
+        if remaining <= 0:
             raise BusinessRuleError(f"Ліміт заморозки ({factory.max_freeze_days} днів) уже використано")
         if not membership.start_date <= on <= membership.end_date:
             raise BusinessRuleError("Заморозити можна лише абонемент, що діє на цю дату")
+        if until is not None:
+            if until < on:
+                raise BusinessRuleError("Дата кінця заморозки не може бути раніше за її початок")
+            last_allowed = on + timedelta(days=remaining - 1)
+            if until > last_allowed:
+                raise BusinessRuleError(
+                    f"Ліміт заморозки дозволяє заморозити щонайбільше до {last_allowed:%d.%m.%Y}"
+                )
         membership.frozen_at = on
+        membership.frozen_until = until
         membership.status = MembershipStatus.FROZEN
 
     def cancel(self, membership: Membership) -> None:
@@ -103,10 +114,12 @@ class FrozenState(MembershipState):
         membership.end_date += timedelta(days=extension)
         membership.frozen_days += extension
         membership.frozen_at = None
+        membership.frozen_until = None
         membership.status = MembershipStatus.ACTIVE
 
     def cancel(self, membership: Membership) -> None:
         membership.frozen_at = None
+        membership.frozen_until = None
         membership.status = MembershipStatus.CANCELLED
 
 

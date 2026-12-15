@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { LockOutlined, MailOutlined } from '@ant-design/icons';
 import { Alert, Button, Card, Flex, Form, Input, Typography } from 'antd';
 import { Link, Navigate, useLocation } from 'react-router-dom';
-import { homePathFor } from '../auth/roles';
+import { afterSignInPath } from '../auth/roles';
 import useAuth from '../auth/useAuth';
 import BackHomeLink from '../components/BackHomeLink';
 import { getErrorMessage } from '../utils/errors';
@@ -15,13 +15,8 @@ export default function LoginPage() {
   const [error, setError] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
-  // After a successful sign in the re-render lands here: back to the page that asked for it,
-  // if that page belongs to the user's role, otherwise to the role's home
-  if (user) {
-    const home = homePathFor(user);
-    const from = location.state?.from;
-    return <Navigate to={from?.startsWith(home) ? from : home} replace />;
-  }
+  // After a successful sign in the re-render lands here
+  if (user) return <Navigate to={afterSignInPath(user, location.state?.from)} replace />;
 
   const onFinish = async ({ email, password }) => {
     setSubmitting(true);
@@ -73,7 +68,10 @@ export default function LoginPage() {
           </Form>
 
           <Text style={{ display: 'block', marginTop: 16, textAlign: 'center' }}>
-            Ще немає облікового запису? <Link to="/register">Зареєструватися</Link>
+            Ще немає облікового запису?{' '}
+            <Link to="/register" state={location.state}>
+              Зареєструватися
+            </Link>
           </Text>
         </Card>
       </Flex>

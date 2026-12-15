@@ -58,4 +58,9 @@ def client_notifications(
 )
 def run_daily_check_now(db: DbSession, clock: ClockDep, events: EventBusDep) -> DailyCheckOut:
     result = ExpiringMembershipsJob(db, clock, events).run()
-    return DailyCheckOut(expired=result.expired, reminders=result.reminders, skipped=result.skipped)
+    return DailyCheckOut(
+        expired=result.expired,
+        reminders=result.reminders,
+        skipped=result.skipped,
+        unfrozen=result.unfrozen,
+    )

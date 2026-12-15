@@ -54,7 +54,7 @@ function SessionFormModal({ session, day, refs, onClose, onSaved, onShowParticip
         ],
         max_participants: session.capacity,
       }
-    : { date: day, max_participants: 15 };
+    : { date: day.isBefore(dayjs(), 'day') ? dayjs() : day, max_participants: 15 };
 
   const submit = async () => {
     let v;
@@ -158,7 +158,11 @@ function SessionFormModal({ session, day, refs, onClose, onSaved, onShowParticip
         </Form.Item>
         <Flex gap={12} wrap>
           <Form.Item name="date" label="Дата" rules={[{ required: true }]} style={{ flex: 1 }}>
-            <DatePicker format="DD.MM.YYYY" style={{ width: '100%' }} />
+            <DatePicker
+              format="DD.MM.YYYY"
+              style={{ width: '100%' }}
+              disabledDate={(d) => d.isBefore(dayjs(), 'day')}
+            />
           </Form.Item>
           <Form.Item
             name="time"
@@ -303,7 +307,7 @@ export default function AdminSchedulePage() {
                   size="small"
                   type="text"
                   icon={<PlusOutlined />}
-                  disabled={!refs}
+                  disabled={!refs || day.isBefore(dayjs(), 'day')}
                   onClick={() => setEditing({ day })}
                   aria-label={`Додати заняття: ${name}`}
                 />

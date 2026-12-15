@@ -1,21 +1,13 @@
 """Shared building blocks for request and response schemas."""
 
-import re
 from typing import Annotated
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
-PHONE_RE = re.compile(r"^\+?\d{10,15}$")
+from app.domain.phones import canonical_phone
 
-
-def _normalize_phone(value: str) -> str:
-    phone = re.sub(r"[\s\-()]", "", value)
-    if not PHONE_RE.fullmatch(phone):
-        raise ValueError("телефон має містити 10–15 цифр, наприклад +380671234567")
-    return phone
-
-
-Phone = Annotated[str, AfterValidator(_normalize_phone)]
+# Ukrainian numbers are stored as +380… (app/domain/phones.py), so one number is one value
+Phone = Annotated[str, AfterValidator(canonical_phone)]
 Name = Annotated[str, Field(min_length=2, max_length=150, examples=["Шевченко Тарас"])]
 Password = Annotated[str, Field(min_length=6, max_length=128)]
 

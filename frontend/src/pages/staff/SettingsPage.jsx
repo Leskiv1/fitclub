@@ -219,7 +219,8 @@ export default function SettingsPage() {
       if (result.skipped) message.info('Перевірку вже виконує інший процес');
       else
         message.success(
-          `Прострочено абонементів: ${result.expired}, надіслано нагадувань: ${result.reminders}`,
+          `Прострочено абонементів: ${result.expired}, розморожено: ${result.unfrozen}, ` +
+            `надіслано нагадувань: ${result.reminders}`,
         );
       setRefreshKey((k) => k + 1);
     } catch (err) {

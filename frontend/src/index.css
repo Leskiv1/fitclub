@@ -423,10 +423,18 @@ body {
   align-items: center;
   gap: 16px;
   padding: 16px;
-  cursor: pointer;
   border-radius: var(--fc-radius);
   background: #fff;
   box-shadow: var(--fc-shadow);
+}
+
+/* the hand cursor only where a click does something */
+.session-row[role='button'] {
+  cursor: pointer;
+}
+
+.session-row--past {
+  opacity: 0.55;
 }
 
 .session-row__time {
@@ -442,5 +450,18 @@ body {
 @media (max-width: 575px) {
   .hide-xs {
     display: none;
+  }
+
+  /* On phones tags and buttons go under the title, so the title keeps its full width */
+  .session-row {
+    flex-wrap: wrap;
+  }
+
+  .session-row__extra {
+    flex-direction: row !important;
+    flex-wrap: wrap;
+    align-items: center !important;
+    width: 100%;
+    padding-left: 72px; /* under the title, not under the time column */
   }
 }

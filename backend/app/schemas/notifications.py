@@ -89,3 +89,4 @@ class DailyCheckOut(Schema):
     expired: int = Field(description="Скільки абонементів переведено в стан «закінчився»")
     reminders: int = Field(description="Скільки нагадувань надіслано")
     skipped: bool = Field(description="Перевірку вже виконує інший процес")
+    unfrozen: int = Field(0, description="Скільки абонементів розморожено після кінця заморозки")

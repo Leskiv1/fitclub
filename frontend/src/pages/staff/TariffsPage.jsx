@@ -38,6 +38,10 @@ const activeColumn = (save, reload) => ({
 
 const priceRules = [{ required: true, message: 'Вкажіть ціну' }];
 
+// Only a visit pack lasts a chosen number of days; the other types count calendar months
+// on the server, so their duration is just a label for the catalog
+const FIXED_DURATION = { single_visit: 1, monthly: 30, half_yearly: 182, yearly: 365 };
+
 function TariffsTab() {
   const { message } = App.useApp();
 
@@ -79,6 +83,7 @@ function TariffsTab() {
       defaults={{ type: 'monthly', is_active: true }}
       toPayload={(v) => ({
         ...v,
+        duration_days: FIXED_DURATION[v.type] ?? v.duration_days,
         visit_limit: v.visit_limit ?? null,
         description: v.description || null,
       })}
@@ -111,13 +116,19 @@ function TariffsTab() {
           <Form.Item name="price" label="Ціна, грн" rules={priceRules}>
             <InputNumber min={0} step={50} style={{ width: '100%' }} />
           </Form.Item>
-          <Form.Item
-            name="duration_days"
-            label="Тривалість, днів"
-            rules={[{ required: true, message: 'Вкажіть тривалість' }]}
-            extra="Місячний, піврічний і річний рахуються календарними місяцями"
-          >
-            <InputNumber min={1} max={1098} style={{ width: '100%' }} />
+          <Form.Item noStyle shouldUpdate={(prev, next) => prev.type !== next.type}>
+            {({ getFieldValue }) =>
+              getFieldValue('type') === 'visit_pack' && (
+                <Form.Item
+                  name="duration_days"
+                  label="Тривалість, днів"
+                  rules={[{ required: true, message: 'Вкажіть тривалість' }]}
+                  extra="За скільки днів треба використати пакет"
+                >
+                  <InputNumber min={1} max={1098} style={{ width: '100%' }} />
+                </Form.Item>
+              )
+            }
           </Form.Item>
           <Form.Item
             name="visit_limit"

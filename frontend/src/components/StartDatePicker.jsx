@@ -3,6 +3,12 @@ import { dayjs, ISO_DATE } from '../utils/dates';
 
 const { Text } = Typography;
 
+// quote.start_reason: why the earliest day is not today
+const REASONS = {
+  renewal: 'поки діє поточний абонемент, новий продовжує його',
+  club_closed: 'сьогодні клуб уже не працює',
+};
+
 // Start date of a new membership. The allowed days come from the server (quote.start_options):
 // the club works that day, today only until closing time, at most one month ahead
 export default function StartDatePicker({ quote, value, onChange }) {
@@ -21,10 +27,9 @@ export default function StartDatePicker({ quote, value, onChange }) {
         onChange={(d) => onChange(d.format(ISO_DATE))}
         style={{ width: '100%', maxWidth: 240 }}
       />
-      {startsLater && (
+      {startsLater && REASONS[quote.start_reason] && (
         <Text type="secondary" style={{ fontSize: 12 }}>
-          Найраніше — з {dayjs(earliest).format('DD.MM.YYYY')}: сьогодні клуб уже зачинений або ще
-          діє поточний абонемент
+          Найраніше — з {dayjs(earliest).format('DD.MM.YYYY')}: {REASONS[quote.start_reason]}
         </Text>
       )}
     </Flex>

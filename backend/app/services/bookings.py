@@ -99,10 +99,12 @@ class BookingFacade:
         if hall is None:
             raise BookingDeniedError("no_free_hall", "У цей час немає вільного залу")
 
-        # checks run without autoflush: the new session must not reach the DB before they pass
+        # The checks see a detached draft that refers to the trainer and hall only by id: linking the
+        # objects would put the draft into their collections, and a refused booking would leave it there
         with self.session.no_autoflush:
-            training = IndividualSession(trainer=trainer, hall=hall, start_at=start, end_at=end)
+            training = IndividualSession(trainer_id=trainer.id, hall_id=hall.id, start_at=start, end_at=end)
             self.chain.handle(self._context(client, training))
+        training.trainer, training.hall = trainer, hall
         self.session.add(training)
         booking = self.invoker.execute(BookSessionCommand(training, client), actor)
         self._flush_or_deny("slot_taken", "Цей час у тренера вже зайнятий")
@@ -140,6 +142,21 @@ class BookingFacade:
         self.session.commit()
         return action.action, booking
 
+    def last_action(self, actor: User) -> BookingAction | None:
+        """What "undo" would revert now — shown to the user before they confirm it."""
+        return self.actions.last_not_undone(actor.id, lock=False)
+
+    def mark_attendance(self, booking_id: int, attended: bool) -> Booking:
+        """The trainer (or staff) marks who came to a session; possible once the session has started."""
+        booking = self.get(booking_id)
+        if booking.status == BookingStatus.CANCELLED:
+            raise BusinessRuleError("Запис скасовано — позначити присутність не можна")
+        if booking.session.start_at > self.clock.now():
+            raise BusinessRuleError("Присутність позначають після початку заняття")
+        booking.status = BookingStatus.ATTENDED if attended else BookingStatus.BOOKED
+        self.session.commit()
+        return booking
+
     def get(self, booking_id: int) -> Booking:
         booking = self.bookings.get(booking_id)
         if booking is None:
@@ -163,12 +180,16 @@ class BookingFacade:
 
     def _context(self, client: Client, training: TrainingSession) -> BookingContext:
         active = self.bookings.active_for(client.id, training.id) if training.id else None
+        overlapping = self.bookings.overlapping_for(
+            client.id, training.start_at, training.end_at, exclude_session_id=training.id
+        )
         return BookingContext(
             client=client,
             session=training,
             now=self.clock.now(),
             session_day=training.start_at.astimezone(self.clock.zone).date(),
             active_booking=active,
+            overlapping_booking=overlapping,
         )
 
     def _flush_or_deny(self, code: str, message: str) -> None:

@@ -1,5 +1,6 @@
 from datetime import date, datetime
 from decimal import Decimal
+from typing import Literal
 
 from pydantic import Field, field_validator
 
@@ -52,6 +53,10 @@ class QuoteOut(Schema):
     start_options: list[date] = Field(
         description="Дні, з яких можна почати: клуб працює, сьогодні — до закриття; не далі місяця"
     )
+    start_reason: Literal["renewal", "club_closed"] | None = Field(
+        description="Чому найраніша дата не сьогодні: renewal — діє поточний абонемент, "
+        "club_closed — клуб сьогодні вже не працює"
+    )
 
     @classmethod
     def from_quote(cls, quote: Quote) -> QuoteOut:
@@ -72,6 +77,7 @@ class QuoteOut(Schema):
             end_date=quote.end_date,
             visits_left=quote.visits_left,
             start_options=quote.start_options,
+            start_reason=quote.start_reason,
         )
 
 
@@ -103,6 +109,7 @@ class MembershipRead(Schema):
     days_left: int
     visits_left: int | None
     frozen_at: date | None
+    frozen_until: date | None
     frozen_days: int
     options: list[OptionBrief]
     total_price: Decimal
@@ -123,6 +130,7 @@ class MembershipRead(Schema):
             days_left=membership.days_left(),
             visits_left=membership.visits_left,
             frozen_at=membership.frozen_at,
+            frozen_until=membership.frozen_until,
             frozen_days=membership.frozen_days,
             options=[OptionBrief.model_validate(option) for option in membership.options],
             total_price=membership.total_price,
@@ -135,6 +143,10 @@ class MembershipRead(Schema):
 
 def _normalize_code(value: str) -> str:
     return value.strip().upper()
+
+
+class FreezeIn(Schema):
+    until: date = Field(description="Останній день заморозки (включно); після нього абонемент розмерзає сам")
 
 
 class PromoCodeCreate(Schema):

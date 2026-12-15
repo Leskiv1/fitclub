@@ -8,7 +8,14 @@ from app.api.deps import STAFF_ROLES, ClockDep, CurrentUser, DbSession, ensure_c
 from app.api.errors import ERROR_RESPONSES
 from app.domain.errors import BusinessRuleError, PermissionDeniedError
 from app.domain.models import Role, User
-from app.schemas.sessions import BookingIn, BookingRead, IndividualBookingIn, UndoOut
+from app.schemas.sessions import (
+    AttendanceIn,
+    BookingIn,
+    BookingRead,
+    IndividualBookingIn,
+    LastActionOut,
+    UndoOut,
+)
 from app.services.bookings import BookingFacade
 
 router = APIRouter(tags=["Записи на заняття"], responses=ERROR_RESPONSES)
@@ -61,6 +68,34 @@ def cancel_booking(booking_id: int, user: CurrentUser, facade: BookingFacadeDep)
 def undo_last(user: CurrentUser, facade: BookingFacadeDep) -> UndoOut:
     action, booking = facade.undo_last(user)
     return UndoOut(undone=action, booking=BookingRead.from_model(booking, facade.clock.zone))
+
+
+@router.get("/bookings/last-action", summary="Що відмінить «Відмінити останню дію» (null — нічого)")
+def last_action(user: CurrentUser, facade: BookingFacadeDep) -> LastActionOut | None:
+    action = facade.last_action(user)
+    if action is None:
+        return None
+    return LastActionOut(
+        action=action.action, booking=BookingRead.from_model(action.booking, facade.clock.zone)
+    )
+
+
+@router.post(
+    "/bookings/{booking_id}/attendance",
+    summary="Позначити, чи прийшов клієнт на заняття (тренер заняття або персонал)",
+)
+def mark_attendance(
+    booking_id: int, data: AttendanceIn, user: CurrentUser, facade: BookingFacadeDep
+) -> BookingRead:
+    booking = facade.get(booking_id)
+    is_session_trainer = (
+        user.role == Role.TRAINER
+        and user.trainer is not None
+        and user.trainer.id == booking.session.trainer_id
+    )
+    if user.role not in STAFF_ROLES and not is_session_trainer:
+        raise PermissionDeniedError()
+    return BookingRead.from_model(facade.mark_attendance(booking_id, data.attended), facade.clock.zone)
 
 
 @router.get("/clients/{client_id}/bookings", summary="Записи клієнта («Мої записи»)")

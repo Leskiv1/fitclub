@@ -100,6 +100,15 @@ def local(day: date, at: time) -> datetime:
     return datetime.combine(day, at, tzinfo=CLUB_ZONE)
 
 
+def years(n: int) -> str:
+    """Ukrainian plural: 1 рік, 3 роки, 7 років, 11 років."""
+    if n % 10 == 1 and n % 100 != 11:
+        return f"{n} рік"
+    if 2 <= n % 10 <= 4 and not 12 <= n % 100 <= 14:
+        return f"{n} роки"
+    return f"{n} років"
+
+
 def clear(session) -> None:
     tables = [t.name for t in Base.metadata.sorted_tables if t.name != "club_settings"]
     session.execute(text(f"TRUNCATE {', '.join(tables)} RESTART IDENTITY CASCADE"))
@@ -119,19 +128,26 @@ def seed_staff(session) -> list[Trainer]:
     weekdays_morning = [(d, time(7, 0), time(15, 0)) for d in range(5)]
     weekdays_evening = [(d, time(14, 0), time(22, 0)) for d in range(5)]
     weekend = [(d, time(9, 0), time(17, 0)) for d in (5, 6)]
+    # photos are static files of the frontend: frontend/public/trainers/<slug>.jpg
     profiles = [
-        ("Ірина Мельник", "Йога, пілатес, стретчинг", weekdays_morning + weekend[:1]),
-        ("Андрій Коваль", "Кросфіт, функціональний тренінг", weekdays_evening),
-        ("Олег Бойко", "Силові тренування, бодібілдинг", weekdays_morning),
-        ("Дарина Литвин", "Аеробіка, зумба, танцювальний фітнес", weekdays_evening + weekend),
+        ("Ірина Мельник", "Йога, пілатес, стретчинг", weekdays_morning + weekend[:1], "iryna-melnyk"),
+        ("Андрій Коваль", "Кросфіт, функціональний тренінг", weekdays_evening, "andrii-koval"),
+        ("Олег Бойко", "Силові тренування, бодібілдинг", weekdays_morning, "oleh-boiko"),
+        (
+            "Дарина Литвин",
+            "Аеробіка, зумба, танцювальний фітнес",
+            weekdays_evening + weekend,
+            "daryna-lytvyn",
+        ),
     ]
     trainers = []
-    for n, (name, specialization, shifts) in enumerate(profiles, start=1):
+    for n, (name, specialization, shifts, photo) in enumerate(profiles, start=1):
         trainer = Trainer(
             user=user(f"trainer{n}@fitclub.example", Role.TRAINER, "trainer123"),
             full_name=name,
             specialization=specialization,
-            bio=f"Досвід роботи понад {rng.randint(3, 12)} років.",
+            bio=f"Досвід роботи понад {years(rng.randint(3, 12))}.",
+            photo_url=f"/trainers/{photo}.jpg",
             work_shifts=[WorkShift(weekday=d, start_time=s, end_time=e) for d, s, e in shifts],
         )
         trainers.append(trainer)
@@ -199,7 +215,7 @@ def seed_catalog(session) -> tuple[list[Hall], dict[str, TariffPlan], list[Membe
         MembershipOption(name="Сауна", price=Decimal("300")),
         MembershipOption(name="Шафка", price=Decimal("150")),
         MembershipOption(name="Рушник", price=Decimal("100")),
-        MembershipOption(name="Персональне тренування", price=Decimal("450")),
+        MembershipOption(name="Фітнес-тестування", price=Decimal("350")),
     ]
     session.add_all([*halls, *tariffs.values(), *options])
     session.add_all(

@@ -36,6 +36,10 @@ export function formatValue(value, kind) {
   return (FORMATTERS[kind] ?? FORMATTERS.text)(value);
 }
 
-// Short axis label for a period cell
-export const periodLabel = (v) =>
-  /^\d{4}-\d{2}$/.test(v) ? dayjs(`${v}-01`).format('MMM') : dayjs(v).format('D.MM');
+// Short axis label for a period cell: a day ("2026-12-05" → "5.12"), a "YYYY-MM" month, or a month name
+// that the yearly income report sends ("Січень" → "Січ")
+export const periodLabel = (v) => {
+  if (/^\d{4}-\d{2}$/.test(v)) return dayjs(`${v}-01`).format('MMM');
+  if (/^\d{4}-\d{2}-\d{2}/.test(v)) return dayjs(v).format('D.MM');
+  return String(v).slice(0, 3);
+};
